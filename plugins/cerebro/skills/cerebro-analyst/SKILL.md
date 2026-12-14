@@ -1,0 +1,79 @@
+---
+name: cerebro-analyst
+description: >-
+  Cerebro Platform data exploration and analysis harness. Use when the user asks
+  to discover available datasets or external services, query or analyze data on
+  Cerebro (via CLI or local DuckDB MCP), verify data governance (domain docs,
+  PIT safety, spatial CRS, snapshots, `cerebro.lock`), or set up and authenticate
+  the `cerebro` CLI (`install`, `auth login`, `doctor`). Routes specialized
+  domain analysis to installed `cerebro-domain-*` skills and Python/Node
+  application development to `cerebro-sdk-dev`.
+---
+
+# Cerebro Analyst Harness
+
+Use this harness to discover live data & APIs, enforce Cerebro data governance, and run reproducible local DuckDB analyses without overloading the server.
+
+## 0. Preflight (Environment & Auth Check)
+
+Always verify CLI availability and Service Account (SA) authentication before exploring or querying:
+
+```bash
+cerebro --version
+cerebro auth status --format json
+```
+
+- If `cerebro` is missing, follow [setup-and-auth.md](references/setup-and-auth.md) to install via `install.sh` (macOS/Linux) or `install.ps1` (Windows) and run `cerebro doctor`.
+- If `authenticated` is `false` (or `service-required` / `UNAUTHENTICATED` occurs), guide the user to log in with a **Service Account** (`cerebro auth login --oauth` interactively, or `CEREBRO_API_KEY` env / `--api-key-stdin` in headless sessions). Never accept `cgat_` user tokens or `cgst_` console tokens.
+
+## 1. Live Capability Discovery ("What Can I Do?")
+
+Do **not** guess or hardcode available datasets or services. Query the live catalog scoped to the active SA (`(SA policy ∩ owner policy) ∩ X-Cerebro-Domains`):
+
+```bash
+cerebro guide --with-datasets --format json
+cerebro service list --format json
+```
+
+Summarize for the user:
+1. Permitted datasets grouped by domain/tier (`gold` / `silver`), including their `documents[]` guides.
+2. Permitted external API integrations (`service-gateway` services).
+3. Whether local DuckDB cache is warm (`cachedDatasets`) or lockfile (`cerebro.lock`) is active.
+
+## 2. Harness Routing
+
+Pick the execution path that matches the user's goal:
+
+- **Specialized Domain Analysis**: If an installed `cerebro-domain-*` skill matches the user's target domain (e.g., domain-specific methodology, schema conventions, PIT caveats), load that skill alongside this harness before writing SQL.
+- **Python or Node.js/TypeScript Coding**: Load [cerebro-sdk-dev](../cerebro-sdk-dev/SKILL.md) whenever the user wants SDK installation, scripts, notebooks, ML pipelines, or backend apps using `connect()`.
+- **CLI vs Local MCP vs SDK vs `--remote`**: Check [local-vs-remote.md](references/local-vs-remote.md). Default to local DuckDB (`cerebro dataset query` or bundled `cerebro mcp serve` tools) and avoid `--remote` (`2560Mi` OOM cap) except for quick fallback checks.
+
+## 3. 5-Step Governed Analysis Loop
+
+Follow these steps in order before drawing any analytical conclusion:
+
+1. **Read Dataset Docs First** (never assume metric meanings or exclusions):
+   - CLI: `cerebro dataset list --format json` → `cerebro dataset doc <domain>/<slug>`
+   - MCP: `list_datasets` → `read_document`
+2. **Inspect Table Schema & Contracts** (verify join keys, `epistemic`, `pitSafe`, `spatialCrs`):
+   - CLI: `cerebro dataset tables --datasets <ds> --format json` → `cerebro dataset schema <ds>.<table>`
+   - MCP: `find_tables` → `get_table_schema`
+3. **Lock Reproducibility** (especially for reports, backtests, or offline runs):
+   - `cerebro dataset snapshots <ds>`
+   - `cerebro dataset lock <ds>` (safe merge; preserves existing pins, updates only with `--upgrade`, verifies with `--check`)
+   - Optional pre-warming: `cerebro dataset pull <ds> --pin` (for fast repeat or `--offline` analysis)
+4. **Execute Locally & Audit Governance Hints**:
+   - Small exploratory SQL: `cerebro dataset query --datasets <ds> --sql "SELECT ... LIMIT 50"` (or MCP `query`)
+   - Large result sets: **always export directly to file** (`-o result.parquet`, `.csv`, or `.jsonl`) so row payloads do not flood agent context:
+     ```bash
+     cerebro dataset query --datasets <ds> -o ./out.parquet --sql "SELECT ..."
+     ```
+   - Inspect `body.context.datasets.<ds>.unreadDocs` in JSON output. If non-empty, read every listed document before trusting or finalizing conclusions. See [data-governance.md](references/data-governance.md).
+5. **Combine External API Data (`service-gateway`) When Needed**:
+   - Discover & call read-only endpoints in order: `service list` / `service search` → `service endpoints` → `service guide` → `service schema` → `service call` / `service multi-call`. See [service-gateway.md](references/service-gateway.md).
+
+## 4. Security & Error Contract
+
+- **Secrets**: Never pass raw keys on argv (`--api-key`), never print/log `cgsa_`·`cgao_`·`cgrt_` values, and never store tokens in git.
+- **5-Field JSON Envelope & Exit Codes**: Non-TTY pipes emit `{ok, status, headers, body, error}` automatically (`0` ok, `2` `ValidationError`, `3` `AuthError`, `4` `ScopeError`, `5` `UpstreamError`, `6` `StorageCacheError`, `7` `ClientCompatError`, `8` `EngineLimitError`). Follow `error.hint` when recovering.
+- **Persistent Cache Hygiene**: `~/.cerebro/cache/` never evicts cached Parquet chunks automatically. Run `cerebro cache status` or `cerebro cache prune --older-than 30d --revoked --dry-run` when warned (`>= 20 GiB` cache or `< 5 GiB` free disk).

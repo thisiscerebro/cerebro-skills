@@ -1,0 +1,20 @@
+{
+  "name": "cerebro-skills",
+  "interface": {
+    "displayName": "Cerebro Platform"
+  },
+  "plugins": [
+    {
+      "name": "cerebro",
+      "source": {
+        "source": "local",
+        "path": "./plugins/cerebro"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Data Science"
+    }
+  ]
+}

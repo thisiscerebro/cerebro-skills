@@ -1,0 +1,30 @@
+{
+  "name": "cerebro",
+  "displayName": "Cerebro",
+  "version": "0.2.0",
+  "description": "Core Cerebro Platform analysis harness for Antigravity: governed local DuckDB data exploration, live catalog discovery, Python/Node SDK development, and local cerebro mcp serve integration.",
+  "suggestedPrompts": [
+    "Cerebro에서 지금 접근 가능한 데이터셋과 외부 서비스를 알려줘.",
+    "Cerebro CLI 로그인 상태를 점검하고 필요한 설정을 도와줘.",
+    "Cerebro Python SDK로 데이터를 분석하는 스크립트를 만들어줘."
+  ],
+  "category": "Data",
+  "keywords": [
+    "cerebro",
+    "duckdb",
+    "ducklake",
+    "analytics",
+    "data-platform",
+    "sdk",
+    "mcp",
+    "agent-skills"
+  ],
+  "author": {
+    "name": "Cerebro"
+  },
+  "homepage": "https://github.com/thisiscerebro/cerebro-skills",
+  "repository": "https://github.com/thisiscerebro/cerebro-skills",
+  "license": "MIT",
+  "skills": ["./skills"],
+  "mcpServers": "./mcp_config.json"
+}

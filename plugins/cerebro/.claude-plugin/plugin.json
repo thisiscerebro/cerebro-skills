@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "cerebro",
+  "displayName": "Cerebro",
+  "version": "0.2.0",
+  "description": "Core Cerebro Platform analysis harness: guided setup/auth, live dataset & service discovery, governed local DuckDB SQL exploration, Python/Node SDK engineering, and local cerebro mcp serve integration.",
+  "author": {
+    "name": "Cerebro"
+  },
+  "homepage": "https://github.com/thisiscerebro/cerebro-skills",
+  "repository": "https://github.com/thisiscerebro/cerebro-skills",
+  "license": "MIT",
+  "keywords": [
+    "cerebro",
+    "duckdb",
+    "ducklake",
+    "analytics",
+    "data-platform",
+    "sdk",
+    "mcp",
+    "agent-skills"
+  ]
+}

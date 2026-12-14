@@ -1,0 +1,39 @@
+{
+  "name": "cerebro",
+  "version": "0.2.0",
+  "description": "Core Cerebro Platform analysis harness for Codex: governed local DuckDB data exploration, live catalog discovery, Python/Node SDK development, and local cerebro mcp serve integration.",
+  "author": {
+    "name": "Cerebro"
+  },
+  "homepage": "https://github.com/thisiscerebro/cerebro-skills",
+  "repository": "https://github.com/thisiscerebro/cerebro-skills",
+  "license": "MIT",
+  "keywords": [
+    "cerebro",
+    "duckdb",
+    "ducklake",
+    "analytics",
+    "data-platform",
+    "sdk",
+    "mcp",
+    "agent-skills"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Cerebro",
+    "shortDescription": "Governed local DuckDB data analysis and SDK harness for Cerebro Platform.",
+    "longDescription": "Explore Cerebro Platform datasets and external services using governed local DuckDB computation, verify domain documentation and point-in-time/spatial contracts, and scaffold reproducible Python or TypeScript SDK pipelines.",
+    "developerName": "Cerebro",
+    "category": "Data Science",
+    "capabilities": [
+      "Interactive",
+      "Read"
+    ],
+    "defaultPrompt": [
+      "Cerebro에서 지금 접근 가능한 데이터셋과 외부 서비스를 알려줘.",
+      "Cerebro CLI 로그인 상태를 점검하고 필요한 설정을 도와줘.",
+      "Cerebro Python SDK로 데이터를 분석하는 스크립트를 만들어줘."
+    ]
+  }
+}
