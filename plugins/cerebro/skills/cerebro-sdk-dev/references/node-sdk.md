@@ -6,13 +6,13 @@
 
 ```bash
 # Recommended with pnpm (version-pinned URL for reproducible lockfiles)
-pnpm add https://resources.cerebro.crafthomelab.com/npm/cerebro-sdk-0.2.3.tgz
+pnpm add https://resources.cerebro.crafthomelab.com/npm/cerebro-sdk-0.2.4.tgz
 
 # Latest alias
 pnpm add https://resources.cerebro.crafthomelab.com/npm/cerebro-sdk-latest.tgz
 
 # npm v12+ blocks bare remote tarball URLs by default (EALLOWREMOTE) unless --allow-remote=all is passed
-npm install --allow-remote=all https://resources.cerebro.crafthomelab.com/npm/cerebro-sdk-0.2.3.tgz
+npm install --allow-remote=all https://resources.cerebro.crafthomelab.com/npm/cerebro-sdk-0.2.4.tgz
 
 # Optional Apache Arrow adapter for QueryResult.toArrowTable()
 pnpm add apache-arrow
