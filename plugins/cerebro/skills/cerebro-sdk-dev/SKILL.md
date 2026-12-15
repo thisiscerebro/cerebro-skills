@@ -36,7 +36,7 @@ Both SDKs spawn the local `cerebro` binary (`resolve_binary`: explicit `binary_p
 
 1. **Reuse One Persistent Session per Job/App**:
    - Python: `with connect(...) as session:`
-   - TypeScript: `await using session = await connect(...);`
+   - Node.js / TypeScript: `const session = await connect(...); try { ... } finally { await session.close(); }` (`await using` requires TypeScript or Node 24+)
    - Never open `connect()` inside tight loops. Reusing the session keeps DuckDB core extensions loaded, 4 MiB cache proxy alive, and R2 STS refreshed in memory.
 2. **Use Zero-JSON Parquet Paths for Large Results**:
    - Plain `session.query(sql)` serializes rows via JSON and enforces `default = 1,000` / `max = 10,000` rows.

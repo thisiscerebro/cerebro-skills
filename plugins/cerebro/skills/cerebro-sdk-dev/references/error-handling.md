@@ -57,8 +57,12 @@ import {
 } from '@cerebro/sdk';
 
 try {
-  await using session = await connect({ domains: ['<domain>'] });
-  await session.queryParquet('SELECT * FROM <ds>.<table>', './out.parquet');
+  const session = await connect({ domains: ['<domain>'] });
+  try {
+    await session.queryParquet('SELECT * FROM <ds>.<table>', './out.parquet');
+  } finally {
+    await session.close();
+  }
 } catch (err) {
   if (err instanceof AuthError && err.code === 'NEEDS_CONNECTION' && err.connectUrl) {
     console.error(`Authorize connection first: ${err.connectUrl}`);

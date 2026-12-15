@@ -11,7 +11,7 @@ GitHub 계정이나 저장소 권한 없이 공개 HTTPS로 바로 설치할 수
 | **Claude Code** | `/plugin marketplace add thisiscerebro/cerebro-skills` → `/plugin install cerebro@cerebro-skills`<br>*(GitHub SSH 키가 없는 머신은 `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` 권장)* |
 | **OpenAI Codex** | `codex plugin marketplace add thisiscerebro/cerebro-skills` 후 `cerebro` 플러그인 설치 |
 | **Google Antigravity** | `agy plugin install https://github.com/thisiscerebro/cerebro-skills/plugins/cerebro` *(또는 App Marketplace URL 설치)* |
-| **범용 (`skills.sh`)** | `npx skills add thisiscerebro/cerebro-skills` *(Antigravity 전용 지정 시 `-a antigravity`)* |
+| **범용 (`skills.sh`)** | `npx skills add -g thisiscerebro/cerebro-skills` *(저장소 내 `.agents/` 생성 방지; Antigravity 전용 지정 시 `-a antigravity`)* |
 
 ## 2. 사전 준비 (CLI 설치 및 Service Account 로그인)
 

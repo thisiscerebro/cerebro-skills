@@ -28,11 +28,18 @@ cerebro service schema <service>.<operation> --response-depth 4 --format json
 
 ## 3. Execute Read-Only Calls
 
+Pass the full `endpoint` string returned by `cerebro service endpoints` verbatim (already prefixed with `<service>.`), and nest location keys (`path`, `query`, `headers`, `cookies`, `body`) when using combined `--args`:
+
 ```bash
 # Single call (granular --path/--query/--header/--cookie/--body or combined --args)
 cerebro service call <service>.<operation> \
   --path '{"id":"123"}' \
   --query '{"limit":20}' \
+  --format json
+
+# Combined --args (requires top-level location wrapper, e.g. {"path":{...},"query":{...}})
+cerebro service call ecos.listStatisticTables \
+  --args '{"path":{"startCount":1,"endCount":5}}' \
   --format json
 
 # Save large API responses directly to file
