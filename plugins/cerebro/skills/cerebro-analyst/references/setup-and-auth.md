@@ -44,10 +44,10 @@ For laptops and local IDE agents (macOS Keychain, Windows Credential Manager, Li
 
 ```bash
 # Recommended: OAuth 2.1 PKCE (127.0.0.1 loopback callback; authenticate with SA ID + SA password)
-cerebro auth login --oauth
+cerebro login
 
 # Alternative: store a static SA API key without exposing it in shell history or argv
-printf '%s' "$SA_KEY" | cerebro auth login --api-key-stdin
+printf '%s' "$SA_KEY" | cerebro login --api-key-stdin
 ```
 
 Set up a workspace profile with domain pinning (further restricts scope via `X-Cerebro-Domains`):

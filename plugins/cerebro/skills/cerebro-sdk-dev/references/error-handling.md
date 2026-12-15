@@ -5,7 +5,7 @@ Both `cerebro-sdk` (Python) and `@cerebro/sdk` (TypeScript) map CLI Exit Codes `
 | Exit Code | Exception Class | Common `code` Values | Relevant Metadata Attributes | Standard Recovery |
 |---:|---|---|---|---|
 | `2` | `ValidationError` | `INVALID_ARGUMENTS`, `SQL_SYNTAX_ERROR`, `LOCK_DRIFT`, `WRONG_TOOL` | `pointer`, `endpoint` | Do not retry; fix arguments, SQL, `cerebro.lock --upgrade`, or read-only endpoint choice |
-| `3` | `AuthError` | `UNAUTHENTICATED`, `SERVICE_ACCOUNT_REQUIRED`, `FORBIDDEN`, `NEEDS_CONNECTION` | `connect_url` / `connectUrl`, `status` | Verify SA credentials (`auth login --oauth` / `CEREBRO_API_KEY`); if `NEEDS_CONNECTION`, prompt user to visit `connect_url` |
+| `3` | `AuthError` | `UNAUTHENTICATED`, `SERVICE_ACCOUNT_REQUIRED`, `FORBIDDEN`, `NEEDS_CONNECTION` | `connect_url` / `connectUrl`, `status` | Verify SA credentials (`cerebro login` / `CEREBRO_API_KEY`); if `NEEDS_CONNECTION`, prompt user to visit `connect_url` |
 | `4` | `ScopeError` | `UNKNOWN_DATASET`, `NOT_FOUND`, `SNAPSHOT_EXPIRED`, `UNKNOWN_ENDPOINT` | `dataset`, `endpoint` | Do not retry; inspect SA permissions/domains or unpin expired snapshot |
 | `5` | `UpstreamError` | `RATE_LIMITED`, `IAM_UNAVAILABLE`, `UPSTREAM_ERROR`, `DATASET_PREPARING` | `retry_after_seconds` / `retryAfterSeconds` | SDK already retried 3x with jittered backoff; wait `retry_after_seconds` before resuming |
 | `6` | `StorageCacheError` | `CACHE_MISS_OFFLINE`, `DISK_FULL`, `KEYCHAIN_UNAVAILABLE`, `OFFLINE_MODE` | `hint`, `detail` | Run `pull` while online or `cache_prune(older_than="30d", revoked=True)` to free disk |

@@ -25,7 +25,7 @@ curl -fsSL https://resources.cerebro.crafthomelab.com/cli/install.sh | sh
 # irm https://resources.cerebro.crafthomelab.com/cli/install.ps1 | iex
 
 # 개발자 OAuth 2.1 PKCE 로그인 (SA ID + 비밀번호)
-cerebro auth login --oauth
+cerebro login
 
 # 또는 헤드리스·컨테이너 환경 (SA 정적 API 키)
 # export CEREBRO_API_KEY="cgsa_..."

@@ -5,7 +5,7 @@ description: >-
   to discover available datasets or external services, query or analyze data on
   Cerebro (via CLI or local DuckDB MCP), verify data governance (domain docs,
   PIT safety, spatial CRS, snapshots, `cerebro.lock`), or set up and authenticate
-  the `cerebro` CLI (`install`, `auth login`, `doctor`). Routes specialized
+  the `cerebro` CLI (`install`, `login`, `doctor`). Routes specialized
   domain analysis to installed `cerebro-domain-*` skills and Python/Node
   application development to `cerebro-sdk-dev`.
 ---
@@ -24,7 +24,7 @@ cerebro auth status --format json
 ```
 
 - If `cerebro` is missing, follow [setup-and-auth.md](references/setup-and-auth.md) to install via `install.sh` (macOS/Linux) or `install.ps1` (Windows) and run `cerebro doctor`.
-- If `authenticated` is `false` (or `service-required` / `UNAUTHENTICATED` occurs), guide the user to log in with a **Service Account** (`cerebro auth login --oauth` interactively, or `CEREBRO_API_KEY` env / `--api-key-stdin` in headless sessions). Never accept `cgat_` user tokens or `cgst_` console tokens.
+- If `authenticated` is `false` (or `service-required` / `UNAUTHENTICATED` occurs), guide the user to log in with a **Service Account** (`cerebro login` interactively, or `CEREBRO_API_KEY` env / `cerebro login --api-key-stdin` in headless sessions). Never accept `cgat_` user tokens or `cgst_` console tokens.
 
 ## 1. Live Capability Discovery ("What Can I Do?")
 
