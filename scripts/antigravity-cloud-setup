@@ -1,0 +1,302 @@
+#!/usr/bin/env bash
+# Antigravity Cloud 단독 분석 세션(cerebro-skills 단독 연결) 자동 설치 스크립트 (THI-1332).
+#   - 형제 cerebro-infra 저장소가 함께 마운트된 운영 프로젝트에서는 cerebro-infra/scripts/antigravity-cloud-setup 에 위임한다.
+#   - 일반 분석 프로젝트(cerebro-infra 미연결)에서는 운영 권한 노출 없이 cerebro CLI, Python/Node SDK,
+#     ~/.gemini/config/{plugins.json,mcp_config.json}(cerebro), ~/.gemini/GEMINI.md, ~/.bashrc PATH·NODE_PATH 를 멱등 구성한다.
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+if [[ -x "$ROOT/../cerebro-infra/scripts/antigravity-cloud-setup" ]]; then
+  exit 0
+fi
+
+export PATH="$HOME/.local/bin:$HOME/.cerebro/bin:$PATH"
+export NODE_PATH="$HOME/.local/lib/node_modules${NODE_PATH:+:$NODE_PATH}"
+
+install_cerebro_cli() {
+  local resources_url="${CEREBRO_RESOURCES_URL:-https://resources.cerebro.crafthomelab.com/cli}"
+  command -v curl >/dev/null 2>&1 || return 0
+  local tmp_sh
+  tmp_sh="$(mktemp)" || return 0
+  if timeout 15 curl -fsSL -o "$tmp_sh" "${resources_url%/}/install.sh" >/dev/null 2>&1; then
+    timeout 30 sh "$tmp_sh" --dir "$HOME/.local/bin" >/dev/null 2>&1 || true
+  fi
+  rm -f "$tmp_sh"
+}
+
+if [[ "${CEREBRO_SKIP_CLI_INSTALL:-0}" != "1" ]]; then
+  cerebro_bin="$(command -v cerebro 2>/dev/null || true)"
+  if [[ -z "$cerebro_bin" && -x "$HOME/.local/bin/cerebro" ]]; then
+    cerebro_bin="$HOME/.local/bin/cerebro"
+  fi
+  if [[ -n "$cerebro_bin" ]]; then
+    timeout 30 "$cerebro_bin" upgrade --no-plugins >/dev/null 2>&1 || install_cerebro_cli
+  else
+    install_cerebro_cli
+  fi
+fi
+
+install_cerebro_sdks() {
+  command -v curl >/dev/null 2>&1 || return 0
+  command -v python3 >/dev/null 2>&1 || return 0
+  local py_index_url="${CEREBRO_PYTHON_INDEX_URL:-https://resources.cerebro.crafthomelab.com/python/index.html}"
+  local npm_base_url="${CEREBRO_NPM_URL:-https://resources.cerebro.crafthomelab.com/npm}"
+  local tmp_dir
+  tmp_dir="$(mktemp -d)" || return 0
+
+  if timeout 10 curl -fsSL -o "$tmp_dir/py-index.html" "$py_index_url" >/dev/null 2>&1; then
+    local py_meta
+    py_meta="$(
+      python3 - "$tmp_dir/py-index.html" "$py_index_url" <<'PY' 2>/dev/null || true
+import re
+import sys
+import sysconfig
+from pathlib import Path
+from urllib.parse import urljoin
+
+html = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+base_url = sys.argv[2]
+matches = re.findall(
+    r'href="([^"]*cerebro_sdk-([0-9]+\.[0-9]+\.[0-9]+)-py3-none-any\.whl)#sha256=([0-9a-fA-F]{64})"',
+    html,
+)
+if not matches:
+    sys.exit(0)
+
+
+def ver_key(item: tuple[str, str, str]) -> tuple[int, int, int]:
+    parts = item[1].split(".")
+    return int(parts[0]), int(parts[1]), int(parts[2])
+
+
+href, ver, sha = max(matches, key=ver_key)
+user_site = Path(sysconfig.get_path("purelib", "posix_user"))
+meta_file = user_site / f"cerebro_sdk-{ver}.dist-info" / "METADATA"
+pkg_init = user_site / "cerebro" / "__init__.py"
+if meta_file.is_file() and pkg_init.is_file():
+    sys.exit(0)
+print(f"{ver}\t{sha.lower()}\t{urljoin(base_url, href)}\t{user_site}")
+PY
+    )"
+    if [[ -n "$py_meta" ]]; then
+      local py_sha py_url py_site
+      IFS=$'\t' read -r _ py_sha py_url py_site <<<"$py_meta"
+      if [[ -n "$py_url" ]] && timeout 20 curl -fsSL -o "$tmp_dir/cerebro_sdk.whl" "$py_url" >/dev/null 2>&1; then
+        python3 - "$tmp_dir/cerebro_sdk.whl" "$py_sha" "$py_site" <<'PY' >/dev/null 2>&1 || true
+import hashlib
+import shutil
+import sys
+import zipfile
+from pathlib import Path
+
+whl_path = Path(sys.argv[1])
+expected_sha = sys.argv[2]
+user_site = Path(sys.argv[3])
+
+if hashlib.sha256(whl_path.read_bytes()).hexdigest().lower() != expected_sha:
+    raise SystemExit(1)
+
+stage = whl_path.parent / "py_stage"
+stage.mkdir(parents=True, exist_ok=True)
+with zipfile.ZipFile(whl_path) as zf:
+    for member in zf.namelist():
+        rel = Path(member)
+        if rel.is_absolute() or ".." in rel.parts:
+            raise SystemExit(1)
+    zf.extractall(stage)
+
+user_site.mkdir(parents=True, exist_ok=True)
+shutil.rmtree(user_site / "cerebro", ignore_errors=True)
+for dist_dir in user_site.glob("cerebro_sdk-*.dist-info"):
+    shutil.rmtree(dist_dir, ignore_errors=True)
+for item in stage.iterdir():
+    dst = user_site / item.name
+    if dst.exists():
+        shutil.rmtree(dst, ignore_errors=True) if dst.is_dir() else dst.unlink()
+    shutil.move(str(item), str(dst))
+PY
+      fi
+    fi
+  fi
+
+  if timeout 10 curl -fsSL -o "$tmp_dir/npm-latest.json" "${npm_base_url%/}/latest.json" >/dev/null 2>&1; then
+    local npm_meta
+    npm_meta="$(
+      python3 - "$tmp_dir/npm-latest.json" "${npm_base_url%/}/" "$HOME/.local/lib/node_modules/@cerebro/sdk" <<'PY' 2>/dev/null || true
+import json
+import sys
+from pathlib import Path
+from urllib.parse import urljoin
+
+meta = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+base_url = sys.argv[2]
+sdk_dir = Path(sys.argv[3])
+ver = str(meta.get("version") or "").strip()
+sha = str(meta.get("sha256") or "").strip().lower()
+raw_url = str(meta.get("url") or meta.get("tarball") or "").strip()
+if not ver or len(sha) != 64 or not raw_url:
+    sys.exit(0)
+
+pkg_json = sdk_dir / "package.json"
+if pkg_json.is_file():
+    try:
+        installed = json.loads(pkg_json.read_text(encoding="utf-8"))
+        has_entry = (sdk_dir / "dist" / "src" / "index.js").is_file() or (
+            sdk_dir / "dist" / "index.js"
+        ).is_file()
+        if installed.get("version") == ver and has_entry:
+            sys.exit(0)
+    except (OSError, json.JSONDecodeError):
+        pass
+
+print(f"{ver}\t{sha}\t{urljoin(base_url, raw_url)}\t{sdk_dir}")
+PY
+    )"
+    if [[ -n "$npm_meta" ]]; then
+      local npm_sha npm_url npm_dir
+      IFS=$'\t' read -r _ npm_sha npm_url npm_dir <<<"$npm_meta"
+      if [[ -n "$npm_url" ]] && timeout 20 curl -fsSL -o "$tmp_dir/cerebro_sdk.tgz" "$npm_url" >/dev/null 2>&1; then
+        python3 - "$tmp_dir/cerebro_sdk.tgz" "$npm_sha" "$npm_dir" <<'PY' >/dev/null 2>&1 || true
+import hashlib
+import shutil
+import sys
+import tarfile
+from pathlib import Path
+
+tgz_path = Path(sys.argv[1])
+expected_sha = sys.argv[2]
+sdk_dir = Path(sys.argv[3])
+
+if hashlib.sha256(tgz_path.read_bytes()).hexdigest().lower() != expected_sha:
+    raise SystemExit(1)
+
+stage = tgz_path.parent / "npm_stage"
+stage.mkdir(parents=True, exist_ok=True)
+with tarfile.open(tgz_path, "r:gz") as tf:
+    members = tf.getmembers()
+    for m in members:
+        rel = Path(m.name)
+        if rel.is_absolute() or ".." in rel.parts or m.issym() or m.islnk():
+            raise SystemExit(1)
+    tf.extractall(stage, filter="data")
+
+pkg_root = stage / "package"
+if not (pkg_root / "package.json").is_file():
+    raise SystemExit(1)
+
+sdk_dir.parent.mkdir(parents=True, exist_ok=True)
+shutil.rmtree(sdk_dir, ignore_errors=True)
+shutil.move(str(pkg_root), str(sdk_dir))
+PY
+      fi
+    fi
+  fi
+
+  if [[ -d "$HOME/.local/lib/node_modules/@cerebro/sdk" ]]; then
+    mkdir -p "$HOME/node_modules/@cerebro" 2>/dev/null || true
+    ln -sfn "$HOME/.local/lib/node_modules/@cerebro/sdk" "$HOME/node_modules/@cerebro/sdk" 2>/dev/null || true
+  fi
+
+  rm -rf "$tmp_dir"
+}
+
+if [[ "${CEREBRO_SKIP_SDK_INSTALL:-0}" != "1" ]]; then
+  install_cerebro_sdks
+fi
+
+if command -v python3 >/dev/null 2>&1; then
+  python3 - "$ROOT" "${GEMINI_CONFIG_DIR:-$HOME/.gemini/config}" "${GEMINI_GLOBAL_RULES_FILE:-$HOME/.gemini/GEMINI.md}" <<'PY' >/dev/null 2>&1 || true
+import json
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+cfg_dir = Path(sys.argv[2])
+gemini_md = Path(sys.argv[3])
+cfg_dir.mkdir(parents=True, exist_ok=True)
+
+plugins_json = cfg_dir / "plugins.json"
+raw_cfg: dict[str, object] = {}
+if plugins_json.is_file():
+    try:
+        loaded = json.loads(plugins_json.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            raw_cfg = loaded
+    except (OSError, json.JSONDecodeError):
+        pass
+
+clean_cfg: dict[str, object] = {}
+if isinstance(raw_cfg.get("inherits"), bool):
+    clean_cfg["inherits"] = raw_cfg["inherits"]
+if isinstance(raw_cfg.get("exclude"), list):
+    clean_cfg["exclude"] = [x for x in raw_cfg["exclude"] if isinstance(x, str)]
+
+entries: list[dict[str, object]] = []
+seen: set[str] = set()
+if isinstance(raw_cfg.get("entries"), list):
+    for item in raw_cfg["entries"]:
+        if isinstance(item, dict) and isinstance(item.get("path"), str) and item["path"] not in seen:
+            entries.append(dict(item))
+            seen.add(item["path"])
+target = str((root / "plugins").resolve())
+if target not in seen:
+    entries.append({"path": target})
+clean_cfg["entries"] = entries
+plugins_json.write_text(json.dumps(clean_cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+mcp_json = cfg_dir / "mcp_config.json"
+mcp_cfg: dict[str, object] = {}
+if mcp_json.is_file():
+    try:
+        loaded = json.loads(mcp_json.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            mcp_cfg = loaded
+    except (OSError, json.JSONDecodeError):
+        pass
+servers = dict(mcp_cfg.get("mcpServers")) if isinstance(mcp_cfg.get("mcpServers"), dict) else {}
+servers["cerebro"] = {
+    "command": "sh",
+    "args": [
+        "-c",
+        (
+            'for p in "${CEREBRO_BIN:-}" "$HOME/.local/bin/cerebro" "$HOME/.cerebro/bin/cerebro" '
+            '"$(command -v cerebro 2>/dev/null || true)"; do '
+            '[ -n "$p" ] && [ -x "$p" ] && exec "$p" mcp serve; done; '
+            "echo 'cerebro binary not found; install via https://resources.cerebro.crafthomelab.com/cli/install.sh' >&2; exit 127"
+        ),
+    ],
+}
+mcp_cfg["mcpServers"] = servers
+mcp_json.write_text(json.dumps(mcp_cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+rules_src = root / "plugins" / "cerebro" / "rules" / "AGENTS.md"
+if rules_src.is_file():
+    START_MARK = "<!-- >>> cerebro-cloud-rules >>> -->"
+    END_MARK = "<!-- <<< cerebro-cloud-rules <<< -->"
+    existing = gemini_md.read_text(encoding="utf-8") if gemini_md.is_file() else ""
+    if START_MARK not in existing:
+        block = f"{START_MARK}\n\n{rules_src.read_text(encoding='utf-8').strip()}\n\n{END_MARK}"
+        gemini_md.parent.mkdir(parents=True, exist_ok=True)
+        updated = (existing.rstrip() + "\n\n" + block + "\n") if existing.strip() else (block + "\n")
+        gemini_md.write_text(updated, encoding="utf-8")
+PY
+fi
+
+# shellcheck disable=SC2016
+ENV_LINE='export PATH="$HOME/.local/bin:$HOME/.cerebro/bin:$PATH" NODE_PATH="$HOME/.local/lib/node_modules${NODE_PATH:+:$NODE_PATH}" # cerebro-cloud-env'
+for rc_file in "$HOME/.bashrc" "$HOME/.bash_profile"; do
+  [[ -f "$rc_file" || "$rc_file" == "$HOME/.bashrc" ]] || continue
+  touch "$rc_file" 2>/dev/null || continue
+  [[ -w "$rc_file" ]] || continue
+  if ! grep -qF "# cerebro-cloud-env" "$rc_file"; then
+    tmp_rc="$(mktemp)" || continue
+    {
+      echo "$ENV_LINE"
+      cat "$rc_file"
+    } >"$tmp_rc" && cat "$tmp_rc" >"$rc_file"
+    rm -f "$tmp_rc"
+  fi
+done
+
+exit 0
