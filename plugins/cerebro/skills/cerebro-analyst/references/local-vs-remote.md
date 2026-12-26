@@ -20,7 +20,7 @@ When this plugin is enabled, the bundled `cerebro` stdio MCP server provides the
 - `list_snapshots`: Available snapshot IDs & timestamps
 - `query`: Read-only DuckDB SQL executed locally (use `--remote` only when explicitly launching `cerebro mcp serve --remote`)
 
-*(Note: External API proxy calls and read-only domain insights run online against `service-gateway` / `insight-gateway` — invoke them via CLI `cerebro service ...` / `cerebro insight ...`, Python/Node SDK `session.call_service` / `session.query_insight`, or Cerebro's remote `/mcp` endpoint.)*
+*(Note: External API proxy calls and read-only domain insights run online against `service-gateway` / `insight-gateway` — invoke them via CLI `cerebro service ...` / `cerebro insight ...`, Python/Node SDK `session.call_service` / `session.query_insight`, or Cerebro's remote `/mcp` endpoint. In cloud-hosted Remote Agent VMs such as Antigravity Remote Agents where the off-VM host does not attach local `stdio` MCP servers into `<mcp_servers>`, call the pre-installed `cerebro` CLI (`cerebro dataset list|doc|tables|schema|snapshots|query`) or `cerebro-sdk` / `@cerebro/sdk` directly — they execute against the exact same local DuckDB engine, R2 STS cache, and governance contracts.)*
 
 ### Pinning Scope in Local MCP or CLI
 
