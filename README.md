@@ -11,7 +11,7 @@ GitHub 계정이나 저장소 권한 없이 공개 HTTPS로 바로 설치할 수
 | **통합 업그레이드 (`v0.3.1+`)** | 아래 `install.sh` / `install.ps1` 1회 실행 | **`cerebro upgrade`** *(CLI 바이너리 + 설치된 Claude Code · Antigravity 플러그인 동시 최신화; 확인만 할 때는 `cerebro upgrade --check`)* |
 | **Claude Code** | `/plugin marketplace add thisiscerebro/cerebro-skills` → `/plugin install cerebro@cerebro-skills`<br>*(SSH 키가 없는 머신은 `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` 권장)* | `/plugin` → **Marketplaces** → `cerebro-skills` → **Auto-update 활성화**(권장) 또는 `cerebro upgrade` 후 `/reload-plugins` |
 | **OpenAI Codex** | `codex plugin marketplace add thisiscerebro/cerebro-skills` 후 `cerebro` 플러그인 설치 | 마켓플레이스 갱신 또는 `cerebro` 플러그인 제거 후 재설치 |
-| **Google Antigravity** | `agy plugin install https://github.com/thisiscerebro/cerebro-skills/plugins/cerebro` *(또는 App Marketplace URL 설치)* | `cerebro upgrade` *(또는 `agy plugin uninstall cerebro && agy plugin install https://github.com/thisiscerebro/cerebro-skills/plugins/cerebro`)* |
+| **Google Antigravity** | **로컬**: `agy plugin install https://github.com/thisiscerebro/cerebro-skills/plugins/cerebro`<br>**Remote(`cerebro-cloud`)**: 프로젝트에 `thisiscerebro/cerebro-skills` 저장소 연결 시 `.agents/skills/`에서 자동 로드 | **로컬**: `cerebro upgrade`<br>**Remote**: `main` 머지 시 새 대화마다 최신본 자동 반영 |
 | **범용 (`skills.sh`)** | `npx skills add -g thisiscerebro/cerebro-skills` *(Antigravity 전용 지정 시 `-a antigravity`)* | `npx skills@latest update` |
 
 ## 2. 사전 준비 (CLI 설치·통합 업그레이드 및 Service Account 로그인)
