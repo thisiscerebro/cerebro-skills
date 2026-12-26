@@ -20,12 +20,11 @@ Use this harness when writing Python (`cerebro-sdk`) or Node.js/TypeScript (`@ce
 
 Both SDKs spawn the local `cerebro` binary (`resolve_binary`: explicit `binary_path` / `binaryPath` → `CEREBRO_BIN` → `PATH` → `~/.cerebro/bin` → `~/.local/bin`).
 
-1. Check CLI installation and SA authentication first:
+1. Check CLI installation, version freshness, and SA authentication first:
    ```bash
-   cerebro --version
    cerebro auth status --format json
    ```
-2. If missing or unauthenticated, follow [setup-and-auth.md](../cerebro-analyst/references/setup-and-auth.md) before scaffolding app code.
+2. If `body.updateAvailable` is present (or `ClientCompatError` `CLIENT_UPGRADE_REQUIRED` occurs), run `cerebro upgrade` first (or `install.sh` / `install.ps1` if on a pre-`0.3.1` binary). If missing or unauthenticated, follow [setup-and-auth.md](../cerebro-analyst/references/setup-and-auth.md) before scaffolding app code.
 3. Never hardcode `cgsa_` or `cgao_` tokens in source code; rely on OS Keychain (local) or `CEREBRO_API_KEY` env (containers/CI/headless).
 
 ## 1. Load Language Reference on Demand
