@@ -29,9 +29,10 @@ Key governance hints to verify:
 
 ## 3. Reproducibility with `cerebro.lock`
 
-Pin exact dataset snapshots in `cerebro.lock` at your project root so repeated runs and teammates see identical data:
+Pin exact dataset snapshots (`[datasets]`) and domain insight revisions (`[insights]`) in `cerebro.lock` at your project root so repeated runs and teammates see identical data and model revisions:
 
 ```bash
+# Dataset snapshots ([datasets])
 cerebro dataset snapshots <ds>           # List available snapshot versions & timestamps
 cerebro dataset lock <ds>                # Safe merge: keeps existing pins, adds <ds> at latest
 cerebro dataset lock --snapshot <ds>=12  # Pin specific snapshot version
@@ -39,10 +40,18 @@ cerebro dataset lock --as-of 2026-12-01T00:00:00Z
 cerebro dataset lock --upgrade [<ds>...] # Explicitly advance existing pins to latest
 cerebro dataset lock --check             # Detect drift against server latest (Exit 2 LOCK_DRIFT)
 cerebro dataset lock --remove <ds>
+
+# Domain insight revisions ([insights])
+cerebro insight revisions <id>                  # List defaultRevision + pinned historical revisions
+cerebro insight lock <id>                       # Safe merge: pins <id> at current defaultRevision
+cerebro insight lock --revision <id>=<revision> # Pin an explicit historical revision
+cerebro insight lock --upgrade [<id>...]        # Advance locked insights to latest defaultRevision
+cerebro insight lock --check                    # Detect drift against server defaultRevision
+cerebro insight lock --remove <id>
 ```
 
-- CLI (`dataset query`, `dataset pull`) and SDK (`connect()`) honor `./cerebro.lock` automatically (override with `--lock <path>` or ignore with `--no-lock`).
-- Expired snapshots (`365+` days after retention cleanup when not locally cached) fail strictly with `SNAPSHOT_EXPIRED` (Exit `4`) instead of silently falling back to latest.
+- CLI (`dataset query`, `dataset pull`, `insight query`) and SDK (`connect()`, `query_insight` / `queryInsight`) honor `./cerebro.lock` automatically (override path with `--lock <path>` or bypass with `--no-lock`). Explicit `-r / --revision <rev>` on `insight query` takes precedence over `cerebro.lock`.
+- Expired dataset snapshots (`365+` days after retention cleanup when not locally cached) or retired insight revisions fail strictly (`SNAPSHOT_EXPIRED` / `UNKNOWN_REVISION`, Exit `4`) instead of silently falling back to latest.
 
 ## 4. Offline Bundles (`pull`) & Package-Manager Cache
 

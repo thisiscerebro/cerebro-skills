@@ -1,18 +1,20 @@
 ---
 name: cerebro-analyst
 description: >-
-  Cerebro Platform data exploration and analysis harness. Use when the user asks
-  to discover available datasets or external services, query or analyze data on
-  Cerebro (via CLI or local DuckDB MCP), verify data governance (domain docs,
-  PIT safety, spatial CRS, snapshots, `cerebro.lock`), or set up and authenticate
-  the `cerebro` CLI (`install`, `login`, `doctor`). Routes specialized
-  domain analysis to installed `cerebro-domain-*` skills and Python/Node
-  application development to `cerebro-sdk-dev`.
+  Cerebro Platform data exploration, domain insight, and analysis harness. Use
+  when the user asks to discover available datasets, external services, or
+  domain insights (`insight-gateway`), query or analyze data on Cerebro (via CLI
+  or local DuckDB MCP), run interpretable GraphQL model queries or What-if
+  simulations (`cerebro insight`), verify data governance (domain docs, PIT
+  safety, spatial CRS, snapshots, immutable revisions, `cerebro.lock`), or set
+  up and authenticate the `cerebro` CLI (`install`, `login`, `doctor`). Routes
+  specialized domain analysis to installed `cerebro-domain-*` skills and
+  Python/Node application development to `cerebro-sdk-dev`.
 ---
 
 # Cerebro Analyst Harness
 
-Use this harness to discover live data & APIs, enforce Cerebro data governance, and run reproducible local DuckDB analyses without overloading the server.
+Use this harness to discover live data, APIs & domain insights, enforce Cerebro data governance, and run reproducible local DuckDB analyses and read-only GraphQL model queries without overloading the server.
 
 ## 0. Preflight (Environment & Auth Check)
 
@@ -28,27 +30,29 @@ cerebro auth status --format json
 
 ## 1. Live Capability Discovery ("What Can I Do?")
 
-Do **not** guess or hardcode available datasets or services. Query the live catalog scoped to the active SA (`(SA policy ∩ owner policy) ∩ X-Cerebro-Domains`):
+Do **not** guess or hardcode available datasets, services, or insights. Query the live catalog scoped to the active SA (`(SA policy ∩ owner policy) ∩ X-Cerebro-Domains`):
 
 ```bash
 cerebro guide --with-datasets --format json
 cerebro service list --format json
+cerebro insight list --format json
 ```
 
 Summarize for the user:
 1. Permitted datasets grouped by domain/tier (`gold` / `silver`), including their `documents[]` guides.
 2. Permitted external API integrations (`service-gateway` services).
-3. Whether local DuckDB cache is warm (`cachedDatasets`) or lockfile (`cerebro.lock`) is active.
+3. Permitted read-only domain insights & What-if simulation models (`insight-gateway`, including `defaultRevision` and `requires`).
+4. Whether local DuckDB cache is warm (`cachedDatasets`) or lockfile (`cerebro.lock`) is active.
 
 ## 2. Harness Routing
 
 Pick the execution path that matches the user's goal:
 
-- **Specialized Domain Analysis**: If an installed `cerebro-domain-*` skill matches the user's target domain (e.g., domain-specific methodology, schema conventions, PIT caveats), load that skill alongside this harness before writing SQL.
+- **Specialized Domain Analysis**: If an installed `cerebro-domain-*` skill matches the user's target domain (e.g., domain-specific methodology, schema conventions, PIT caveats), load that skill alongside this harness before writing SQL or GraphQL.
 - **Python or Node.js/TypeScript Coding**: Load [cerebro-sdk-dev](../cerebro-sdk-dev/SKILL.md) whenever the user wants SDK installation, scripts, notebooks, ML pipelines, or backend apps using `connect()`.
-- **CLI vs Local MCP vs SDK vs `--remote`**: Check [local-vs-remote.md](references/local-vs-remote.md). Default to local DuckDB (`cerebro dataset query` or bundled `cerebro mcp serve` tools) and avoid `--remote` (`2560Mi` OOM cap) except for quick fallback checks.
+- **CLI vs Local MCP vs SDK vs `--remote`**: Check [local-vs-remote.md](references/local-vs-remote.md). Default to local DuckDB (`cerebro dataset query` or bundled `cerebro mcp serve` tools) for SQL and `cerebro insight` / SDK `query_insight` for domain models; avoid `--remote` (`2560Mi` OOM cap) except for quick fallback checks.
 
-## 3. 5-Step Governed Analysis Loop
+## 3. 6-Step Governed Analysis Loop
 
 Follow these steps in order before drawing any analytical conclusion:
 
@@ -58,10 +62,10 @@ Follow these steps in order before drawing any analytical conclusion:
 2. **Inspect Table Schema & Contracts** (verify join keys, `epistemic`, `pitSafe`, `spatialCrs`):
    - CLI: `cerebro dataset tables --datasets <ds> --format json` → `cerebro dataset schema <ds>.<table>`
    - MCP: `find_tables` → `get_table_schema`
-3. **Lock Reproducibility** (especially for reports, backtests, or offline runs):
-   - `cerebro dataset snapshots <ds>`
-   - `cerebro dataset lock <ds>` (safe merge; preserves existing pins, updates only with `--upgrade`, verifies with `--check`)
-   - Optional pre-warming: `cerebro dataset pull <ds> --pin` (for fast repeat or `--offline` analysis)
+3. **Lock Reproducibility** (dataset snapshots + insight revisions in `cerebro.lock`):
+   - Datasets: `cerebro dataset snapshots <ds>` → `cerebro dataset lock <ds>` (`--upgrade` to advance, `--check` to detect drift)
+   - Insights: `cerebro insight revisions <id>` → `cerebro insight lock <id>` (or `--revision <id>=<rev>`)
+   - Optional pre-warming: `cerebro dataset pull <ds> --pin` (for fast repeat or `--offline` SQL analysis)
 4. **Execute Locally & Audit Governance Hints**:
    - Small exploratory SQL: `cerebro dataset query --datasets <ds> --sql "SELECT ... LIMIT 50"` (or MCP `query`)
    - Large result sets: **always export directly to file** (`-o result.parquet`, `.csv`, or `.jsonl`) so row payloads do not flood agent context:
@@ -71,6 +75,8 @@ Follow these steps in order before drawing any analytical conclusion:
    - Inspect `body.context.datasets.<ds>.unreadDocs` in JSON output. If non-empty, read every listed document before trusting or finalizing conclusions. See [data-governance.md](references/data-governance.md).
 5. **Combine External API Data (`service-gateway`) When Needed**:
    - Discover & call read-only endpoints in order: `service list` / `service search` → `service endpoints` → `service guide` → `service schema` → `service call` / `service multi-call`. See [service-gateway.md](references/service-gateway.md).
+6. **Query Interpretable Domain Insights & What-if Simulations (`insight-gateway`)**:
+   - Discover & execute read-only (`Query`-only) GraphQL models in order: `insight list` → `insight guide <id>` → `insight schema <id> --field ...` → `insight revisions <id>` / `insight lock <id>` → `insight query <id> [-r <revision>]`. Never impute `null` domain caveats as `0`. See [insight-gateway.md](references/insight-gateway.md).
 
 ## 4. Security & Error Contract
 

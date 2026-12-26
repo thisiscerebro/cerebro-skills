@@ -67,13 +67,14 @@ const arrowTable = smallResult.toArrowTable(arrow);
 
 For datasets exceeding inline row limits (`default = 1,000`, `max = 10,000`), always prefer `await session.queryParquet(...)` instead of raising inline limits.
 
-## 4. Cache & Service Gateway Methods
+## 4. Cache, Service Gateway & Insight Gateway Methods
 
 ```ts
 await session.pull({ datasets: ['<ds>'], pin: true, concurrency: 4 });
 const cache = await session.cacheStatus();
 await session.cachePrune({ olderThan: '30d', revoked: true, dryRun: true });
 
+// Service Gateway
 const services = await session.listServices({ limit: 20 });
 const endpoints = await session.searchEndpoints({ query: '<keyword>', services: ['<service>'] });
 const epSchema = await session.getEndpointSchema('<service>.<operation>', 4);
@@ -81,4 +82,23 @@ const apiRes = await session.callService('<service>.<operation>', {
   path: { id: '123' },
   query: { limit: 10 },
 });
+
+// Insight Gateway (Query-only GraphQL & immutable revision pinning)
+const insights = await session.listInsights({ domain: 'real_estate' });
+const insightGuide = await session.getInsightGuide('estate-valuation');
+const insightSdl = await session.getInsightSchema('estate-valuation', {
+  fields: ['explainComplexValuation'],
+});
+const revisions = await session.listInsightRevisions('estate-valuation');
+const valuation = await session.queryInsight(
+  'estate-valuation',
+  `query Explain($id: String!) {
+     explainComplexValuation(complexId: $id) {
+       revision
+       quadrant
+       priceBridge { observed84eqManwon estimated84eqManwon }
+     }
+   }`,
+  { variables: { id: 'cpx_41135_001' } }, // Optional `revision: '...'` or `noLock: true`
+);
 ```

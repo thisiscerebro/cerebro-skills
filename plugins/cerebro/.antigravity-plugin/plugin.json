@@ -1,18 +1,20 @@
 {
   "name": "cerebro",
   "displayName": "Cerebro",
-  "version": "0.2.0",
-  "description": "Core Cerebro Platform analysis harness for Antigravity: governed local DuckDB data exploration, live catalog discovery, Python/Node SDK development, and local cerebro mcp serve integration.",
+  "version": "0.3.0",
+  "description": "Core Cerebro Platform analysis harness for Antigravity: governed local DuckDB data exploration, live dataset/service/insight discovery, read-only GraphQL insight & What-if simulations, Python/Node SDK development, and local cerebro mcp serve integration.",
   "suggestedPrompts": [
-    "Cerebro에서 지금 접근 가능한 데이터셋과 외부 서비스를 알려줘.",
+    "Cerebro에서 지금 접근 가능한 데이터셋, 외부 서비스, 도메인 인사이트 모형을 알려줘.",
     "Cerebro CLI 로그인 상태를 점검하고 필요한 설정을 도와줘.",
-    "Cerebro Python SDK로 데이터를 분석하는 스크립트를 만들어줘."
+    "Cerebro Python SDK로 데이터셋과 인사이트 모형을 함께 분석하는 스크립트를 만들어줘."
   ],
   "category": "Data",
   "keywords": [
     "cerebro",
     "duckdb",
     "ducklake",
+    "graphql",
+    "insights",
     "analytics",
     "data-platform",
     "sdk",

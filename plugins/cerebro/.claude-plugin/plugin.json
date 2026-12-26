@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "cerebro",
   "displayName": "Cerebro",
-  "version": "0.2.0",
-  "description": "Core Cerebro Platform analysis harness: guided setup/auth, live dataset & service discovery, governed local DuckDB SQL exploration, Python/Node SDK engineering, and local cerebro mcp serve integration.",
+  "version": "0.3.0",
+  "description": "Core Cerebro Platform analysis harness: guided setup/auth, live dataset, external service & domain insight discovery, governed local DuckDB SQL exploration, read-only GraphQL insight & What-if simulation queries, Python/Node SDK engineering, and local cerebro mcp serve integration.",
   "author": {
     "name": "Cerebro"
   },
@@ -14,6 +14,8 @@
     "cerebro",
     "duckdb",
     "ducklake",
+    "graphql",
+    "insights",
     "analytics",
     "data-platform",
     "sdk",
