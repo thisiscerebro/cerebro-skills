@@ -1,8 +1,11 @@
 {
   "mcpServers": {
     "cerebro": {
-      "command": "cerebro",
-      "args": ["mcp", "serve"]
+      "command": "sh",
+      "args": [
+        "-c",
+        "for p in \"${CEREBRO_BIN:-}\" \"$HOME/.local/bin/cerebro\" \"$HOME/.cerebro/bin/cerebro\" \"$(command -v cerebro 2>/dev/null)\"; do [ -n \"$p\" ] && [ -x \"$p\" ] && exec \"$p\" mcp serve; done; echo 'cerebro CLI not found (install via https://resources.cerebro.crafthomelab.com/cli/install.sh)' >&2; exit 127"
+      ]
     }
   }
 }

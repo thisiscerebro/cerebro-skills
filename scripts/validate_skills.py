@@ -183,7 +183,66 @@ def validate_marketplaces(problems: list[str]) -> dict[str, set[Path]]:
                     if not (ROOT / p).resolve().is_dir():
                         problems.append(f"skills.sh.json: missing path {p}")
 
+    agy_ws_path = ROOT / ".agents" / "plugins.json"
+    if not agy_ws_path.is_file():
+        problems.append("missing .agents/plugins.json")
+    else:
+        agy_ws = load_json(agy_ws_path, problems)
+        if agy_ws is not None:
+            allowed_ws_keys = {"entries", "inherits", "exclude"}
+            unknown_ws = sorted(set(agy_ws) - allowed_ws_keys)
+            if unknown_ws:
+                problems.append(
+                    f".agents/plugins.json: unsupported top-level keys {unknown_ws} (use Antigravity 'entries' schema)"
+                )
+            entries = agy_ws.get("entries")
+            if not isinstance(entries, list) or not any(
+                isinstance(e, dict) and e.get("path") == "plugins" for e in entries
+            ):
+                problems.append(
+                    ".agents/plugins.json: must contain entries=[{'path': 'plugins'}]"
+                )
+
     return discovered
+
+
+ANTIGRAVITY_PLUGIN_ALLOWED_KEYS = frozenset(
+    {
+        "$schema",
+        "name",
+        "displayName",
+        "description",
+        "version",
+        "disabled",
+        "logo",
+        "suggestedPrompts",
+        "skills",
+        "author",
+        "homepage",
+        "repository",
+        "license",
+        "keywords",
+        "extensions",
+    }
+)
+
+
+def _is_valid_cerebro_mcp_entry(srv: object) -> bool:
+    if not isinstance(srv, dict):
+        return False
+    cmd = srv.get("command")
+    args = srv.get("args")
+    if cmd == "cerebro" and args == ["mcp", "serve"]:
+        return True
+    if cmd in ("sh", "bash") and isinstance(args, list) and len(args) == 2 and args[0] == "-c":
+        script = args[1]
+        return (
+            isinstance(script, str)
+            and "$HOME/.local/bin/cerebro" in script
+            and "$HOME/.cerebro/bin/cerebro" in script
+            and "mcp serve" in script
+        )
+    return False
 
 
 def validate_plugins(discovered: dict[str, set[Path]], problems: list[str]) -> None:
@@ -217,6 +276,13 @@ def validate_plugins(discovered: dict[str, set[Path]], problems: list[str]) -> N
             data = load_json(manifest_path, problems)
             if data is None:
                 continue
+            if flavor == "antigravity":
+                extra_keys = sorted(set(data) - ANTIGRAVITY_PLUGIN_ALLOWED_KEYS)
+                if extra_keys:
+                    problems.append(
+                        f"{manifest_path.relative_to(ROOT)}: disallowed keys {extra_keys} "
+                        "(violates https://antigravity.google/schemas/v1/plugin.json additionalProperties=false)"
+                    )
             names[flavor] = str(data.get("name", ""))
             versions[flavor] = str(data.get("version", ""))
 
@@ -238,9 +304,9 @@ def validate_plugins(discovered: dict[str, set[Path]], problems: list[str]) -> N
                 continue
             servers = mcp_data.get("mcpServers")
             cerebro_srv = servers.get("cerebro") if isinstance(servers, dict) else None
-            if not isinstance(cerebro_srv, dict) or cerebro_srv.get("command") != "cerebro" or cerebro_srv.get("args") != ["mcp", "serve"]:
+            if not _is_valid_cerebro_mcp_entry(cerebro_srv):
                 problems.append(
-                    f"{mcp_path.relative_to(ROOT)}: mcpServers.cerebro must run ['cerebro', 'mcp', 'serve']"
+                    f"{mcp_path.relative_to(ROOT)}: mcpServers.cerebro must invoke 'cerebro mcp serve' directly or via portable sh/bash lookup"
                 )
 
         if (plugin_dir / "hooks").exists() or (plugin_dir / "hooks.json").exists():
@@ -376,6 +442,22 @@ def sync_and_validate_remote_skills(sync: bool, problems: list[str]) -> None:
         if collect_files(src_dir) != collect_files(dst_dir):
             problems.append(
                 f".agents/skills/{skill_name} is out of sync with {src_dir.relative_to(ROOT)} "
+                "(run 'python3 scripts/validate_skills.py --sync')"
+            )
+
+    canonical_rules = ROOT / "plugins" / "cerebro" / "rules" / "AGENTS.md"
+    mirrored_rules = ROOT / "AGENTS.md"
+    if canonical_rules.is_file():
+        if sync:
+            shutil.copy2(canonical_rules, mirrored_rules)
+        if not mirrored_rules.is_file():
+            problems.append(
+                "missing root AGENTS.md mirror of plugins/cerebro/rules/AGENTS.md for Antigravity Remote "
+                "(run 'python3 scripts/validate_skills.py --sync')"
+            )
+        elif canonical_rules.read_bytes() != mirrored_rules.read_bytes():
+            problems.append(
+                "AGENTS.md is out of sync with plugins/cerebro/rules/AGENTS.md "
                 "(run 'python3 scripts/validate_skills.py --sync')"
             )
 
