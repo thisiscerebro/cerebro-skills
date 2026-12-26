@@ -1,7 +1,7 @@
 {
   "name": "cerebro",
-  "version": "0.2.0",
-  "description": "Core Cerebro Platform analysis harness for Codex: governed local DuckDB data exploration, live catalog discovery, Python/Node SDK development, and local cerebro mcp serve integration.",
+  "version": "0.3.0",
+  "description": "Core Cerebro Platform analysis harness for Codex: governed local DuckDB data exploration, live dataset/service/insight discovery, read-only GraphQL insight & What-if simulations, Python/Node SDK development, and local cerebro mcp serve integration.",
   "author": {
     "name": "Cerebro"
   },
@@ -12,6 +12,8 @@
     "cerebro",
     "duckdb",
     "ducklake",
+    "graphql",
+    "insights",
     "analytics",
     "data-platform",
     "sdk",
@@ -22,8 +24,8 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Cerebro",
-    "shortDescription": "Governed local DuckDB data analysis and SDK harness for Cerebro Platform.",
-    "longDescription": "Explore Cerebro Platform datasets and external services using governed local DuckDB computation, verify domain documentation and point-in-time/spatial contracts, and scaffold reproducible Python or TypeScript SDK pipelines.",
+    "shortDescription": "Governed local DuckDB data analysis, GraphQL domain insights, and SDK harness for Cerebro Platform.",
+    "longDescription": "Explore Cerebro Platform datasets, external services, and read-only GraphQL domain insights using governed local DuckDB computation and immutable revision pinning, verify domain documentation and point-in-time/spatial contracts, and scaffold reproducible Python or TypeScript SDK pipelines.",
     "developerName": "Cerebro",
     "category": "Data Science",
     "capabilities": [
@@ -31,9 +33,9 @@
       "Read"
     ],
     "defaultPrompt": [
-      "Cerebro에서 지금 접근 가능한 데이터셋과 외부 서비스를 알려줘.",
+      "Cerebro에서 지금 접근 가능한 데이터셋, 외부 서비스, 도메인 인사이트 모형을 알려줘.",
       "Cerebro CLI 로그인 상태를 점검하고 필요한 설정을 도와줘.",
-      "Cerebro Python SDK로 데이터를 분석하는 스크립트를 만들어줘."
+      "Cerebro Python SDK로 데이터셋과 인사이트 모형을 함께 분석하는 스크립트를 만들어줘."
     ]
   }
 }

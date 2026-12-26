@@ -63,7 +63,7 @@ with connect(
     meta = session.query_parquet("SELECT * FROM <ds>.<table>", "./out.parquet")
 ```
 
-## 3. Pre-Loading, Cache Hygiene & Service Calls
+## 3. Pre-Loading, Cache Hygiene, Service & Insight Calls
 
 ```python
 with connect() as session:
@@ -83,4 +83,27 @@ with connect() as session:
         {"endpoint": "<service>.<op1>", "args": {"path": {"id": "1"}}},
         {"endpoint": "<service>.<op2>", "args": {"query": {"q": "test"}}},
     ])
+
+    # Symmetric insight-gateway calls (Query-only GraphQL & immutable revisions)
+    insights = session.list_insights(domain="real_estate")
+    guide_md = session.get_insight_guide("estate-valuation")
+    sdl_slice = session.get_insight_schema(
+        "estate-valuation",
+        fields=["explainComplexValuation"],
+    )
+    revs = session.list_insight_revisions("estate-valuation")
+    valuation = session.query_insight(
+        "estate-valuation",
+        """
+        query Explain($id: String!) {
+          explainComplexValuation(complexId: $id) {
+            revision
+            quadrant
+            priceBridge { observed84eqManwon estimated84eqManwon }
+          }
+        }
+        """,
+        variables={"id": "cpx_41135_001"},
+        revision=None,  # Optional explicit pin; otherwise honors cerebro.lock -> defaultRevision
+    )
 ```

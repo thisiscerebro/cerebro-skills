@@ -5,9 +5,11 @@ description: >-
   Node.js/TypeScript (`@cerebro/sdk`). Use when the user wants to install the
   SDKs, write or debug Python/TypeScript analytics scripts, notebooks, ML
   pipelines, or backend integrations using `connect()`, Zero-JSON
-  Parquet/Polars/Arrow/Pandas handoff, `service-gateway` calls, and structured
-  7-class exception handling. For interactive data exploration or CLI/MCP login
-  setup, use `cerebro-analyst`.
+  Parquet/Polars/Arrow/Pandas handoff, `service-gateway` API calls,
+  `insight-gateway` read-only GraphQL & What-if simulation calls
+  (`query_insight` / `queryInsight`), and structured 7-class exception handling.
+  For interactive data exploration or CLI/MCP login setup, use
+  `cerebro-analyst`.
 ---
 
 # Cerebro SDK Development Harness
@@ -45,9 +47,10 @@ Both SDKs spawn the local `cerebro` binary (`resolve_binary`: explicit `binary_p
    - Read domain docs (`session.read_document` / `readDocument`) and inspect schema (`session.get_table_schema` / `getTableSchema`) before writing analytical SQL.
    - Check `res.unread_docs` (Python property) or `res.unreadDocs()` (TS method) on query results during development so caveats are never missed.
 4. **Respect `cerebro.lock` & Spatial Lazy-Loading**:
-   - Keep `./cerebro.lock` committed in analytical/ML repos (`connect()` honors it by default; pass `lockfile=...` or `no_lock=True` / `noLock: true` explicitly).
+   - Keep `./cerebro.lock` committed in analytical/ML repos (`connect()` honors both `[datasets]` snapshots and `[insights]` revisions by default; pass `lockfile=...` or `no_lock=True` / `noLock: true` explicitly).
    - DuckDB loads `spatial` automatically when SQL uses `ST_*` functions; pass `spatial=True` (`spatial: true`) if pre-loading is required.
-5. **Symmetric `service-gateway` Calls**:
-   - Use `list_services` / `listServices`, `search_endpoints` / `searchEndpoints`, `get_endpoint_schema` / `getEndpointSchema`, `call_service` / `callService`, and `multi_call_services` / `multiCallServices` on the exact same session.
+5. **Symmetric `service-gateway` & `insight-gateway` Calls**:
+   - Services: `list_services` / `listServices`, `search_endpoints` / `searchEndpoints`, `get_endpoint_schema` / `getEndpointSchema`, `call_service` / `callService`, `multi_call_services` / `multiCallServices`.
+   - Domain Insights (`Query`-only GraphQL & What-if simulations): `list_insights` / `listInsights`, `get_insight_guide` / `getInsightGuide`, `get_insight_schema` / `getInsightSchema`, `list_insight_revisions` / `listInsightRevisions`, and `query_insight` / `queryInsight` (supports explicit `revision` pinning).
 6. **Catch Structured Exceptions — Not Error Text**:
    - Handle `ValidationError`, `AuthError`, `ScopeError`, `UpstreamError`, `StorageCacheError`, `ClientCompatError`, and `EngineLimitError` cleanly using [error-handling.md](references/error-handling.md).
