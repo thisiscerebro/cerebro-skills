@@ -16,17 +16,19 @@ description: >-
 
 Use this harness to discover live data, APIs & domain insights, enforce Cerebro data governance, and run reproducible local DuckDB analyses and read-only GraphQL model queries without overloading the server.
 
-## 0. Preflight (Environment & Auth Check)
+## 0. Preflight (Environment, Auto-Upgrade & Auth Check)
 
-Always verify CLI availability and Service Account (SA) authentication before exploring or querying:
+Always verify CLI availability, version freshness, and Service Account (SA) authentication before exploring or querying:
 
 ```bash
-cerebro --version
 cerebro auth status --format json
 ```
 
-- If `cerebro` is missing, follow [setup-and-auth.md](references/setup-and-auth.md) to install via `install.sh` (macOS/Linux) or `install.ps1` (Windows) and run `cerebro doctor`.
-- If `authenticated` is `false` (or `service-required` / `UNAUTHENTICATED` occurs), guide the user to log in with a **Service Account** (`cerebro login` interactively, or `CEREBRO_API_KEY` env / `cerebro login --api-key-stdin` in headless sessions). Never accept `cgat_` user tokens or `cgst_` console tokens.
+- **Missing CLI**: Follow [setup-and-auth.md](references/setup-and-auth.md) to install via `install.sh` (macOS/Linux) or `install.ps1` (Windows) and run `cerebro doctor`.
+- **Automatic Upgrade on Drift**:
+  - If `body.updateAvailable` is present in `cerebro auth status --format json`, immediately run `cerebro upgrade --format json` so both the local `cerebro` CLI binary (SHA-256 verified) and installed agent plugins (`claude-code` / `antigravity`) stay current before starting analysis.
+  - If `body.cliVersion` is absent (pre-`0.3.1` binary without `cerebro upgrade`), bootstrap once via `curl -fsSL https://resources.cerebro.crafthomelab.com/cli/install.sh | sh` (or `install.ps1` on Windows) so future updates use `cerebro upgrade`.
+- **Unauthenticated SA**: If `authenticated` is `false` (or `service-required` / `UNAUTHENTICATED` occurs), guide the user to log in with a **Service Account** (`cerebro login` interactively, or `CEREBRO_API_KEY` env / `cerebro login --api-key-stdin` in headless sessions). Never accept `cgat_` user tokens or `cgst_` console tokens.
 
 ## 1. Live Capability Discovery ("What Can I Do?")
 

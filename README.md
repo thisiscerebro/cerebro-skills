@@ -6,23 +6,27 @@
 
 GitHub 계정이나 저장소 권한 없이 공개 HTTPS로 바로 설치할 수 있다(실제 데이터·API·인사이트 접근은 사용자의 Cerebro **Service Account** 토큰으로만 인가된다).
 
-| 클라이언트 | 초기 설치 명령 | 업그레이드 명령 |
+| 클라이언트 | 초기 설치 명령 | 업그레이드 / 자동 업데이트 |
 |---|---|---|
-| **Claude Code** | `/plugin marketplace add thisiscerebro/cerebro-skills` → `/plugin install cerebro@cerebro-skills`<br>*(SSH 키가 없는 머신은 `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` 권장)* | `/plugin marketplace update cerebro-skills` → `/plugin update cerebro@cerebro-skills` → `/reload-plugins` |
+| **통합 업그레이드 (`v0.3.1+`)** | 아래 `install.sh` / `install.ps1` 1회 실행 | **`cerebro upgrade`** *(CLI 바이너리 + 설치된 Claude Code · Antigravity 플러그인 동시 최신화; 확인만 할 때는 `cerebro upgrade --check`)* |
+| **Claude Code** | `/plugin marketplace add thisiscerebro/cerebro-skills` → `/plugin install cerebro@cerebro-skills`<br>*(SSH 키가 없는 머신은 `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` 권장)* | `/plugin` → **Marketplaces** → `cerebro-skills` → **Auto-update 활성화**(권장) 또는 `cerebro upgrade` 후 `/reload-plugins` |
 | **OpenAI Codex** | `codex plugin marketplace add thisiscerebro/cerebro-skills` 후 `cerebro` 플러그인 설치 | 마켓플레이스 갱신 또는 `cerebro` 플러그인 제거 후 재설치 |
-| **Google Antigravity** | `agy plugin install https://github.com/thisiscerebro/cerebro-skills/plugins/cerebro` *(또는 App Marketplace URL 설치)* | `agy plugin uninstall cerebro && agy plugin install https://github.com/thisiscerebro/cerebro-skills/plugins/cerebro` |
-| **범용 (`skills.sh`)** | `npx skills add -g thisiscerebro/cerebro-skills` *(Antigravity 전용 지정 시 `-a antigravity`)* | `npx skills@latest update` *(또는 `npx skills@latest add -g thisiscerebro/cerebro-skills`)* |
+| **Google Antigravity** | `agy plugin install https://github.com/thisiscerebro/cerebro-skills/plugins/cerebro` *(또는 App Marketplace URL 설치)* | `cerebro upgrade` *(또는 `agy plugin uninstall cerebro && agy plugin install https://github.com/thisiscerebro/cerebro-skills/plugins/cerebro`)* |
+| **범용 (`skills.sh`)** | `npx skills add -g thisiscerebro/cerebro-skills` *(Antigravity 전용 지정 시 `-a antigravity`)* | `npx skills@latest update` |
 
-## 2. 사전 준비 (CLI 설치·업그레이드 및 Service Account 로그인)
+## 2. 사전 준비 (CLI 설치·통합 업그레이드 및 Service Account 로그인)
 
-플러그인에 번들된 로컬 MCP(`cerebro mcp serve`), `cerebro insight` CLI, Python/TypeScript SDK 모두 로컬 `cerebro` 바이너리를 사용한다(설치 스크립트 재실행 시 최신 바이너리로 덮어써 업그레이드된다).
+플러그인에 번들된 로컬 MCP(`cerebro mcp serve`), `cerebro insight` CLI, Python/TypeScript SDK 모두 로컬 `cerebro` 바이너리를 사용한다. 또한 `cerebro-analyst` 스킬은 세션 시작(Preflight) 시 24시간 캐시로 새 릴리스를 감지(`updateAvailable`)하면 `cerebro upgrade`를 안내·실행한다.
 
 ```bash
-# macOS / Linux (amd64 · arm64) — 신규 설치 및 최신 업그레이드 겸용
+# macOS / Linux (amd64 · arm64) — 최초 1회 부트스트랩 설치
 curl -fsSL https://resources.cerebro.crafthomelab.com/cli/install.sh | sh
 
 # Windows PowerShell (amd64 · arm64)
 # irm https://resources.cerebro.crafthomelab.com/cli/install.ps1 | iex
+
+# 이후 CLI + 설치된 에이전트 플러그인 통합 업그레이드
+cerebro upgrade
 
 # 개발자 OAuth 2.1 PKCE 로그인 (SA ID + 비밀번호)
 cerebro login

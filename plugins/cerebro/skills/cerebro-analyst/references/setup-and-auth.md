@@ -25,6 +25,17 @@ cerebro doctor
 
 Make sure `~/.cerebro/bin` is on `PATH` (or set `CEREBRO_BIN`).
 
+### One-Command Upgrade (`cerebro upgrade`) & Auto-Update
+
+Once `cerebro` (`>=0.3.1`) is installed, `cerebro auth status` and `cerebro doctor` check `cli/latest.json` on a non-blocking 24-hour cache (`updateAvailable`), and a single command upgrades both the CLI binary (SHA-256 verified atomic swap) and any installed Claude Code / Google Antigravity `cerebro` plugins:
+
+```bash
+cerebro upgrade --check   # Inspect CLI + installed agent plugin versions without modifying files
+cerebro upgrade           # Atomically upgrade CLI binary + installed Claude Code / Antigravity plugins
+```
+
+- **Claude Code startup auto-update (1-time toggle)**: Run `/plugin` → **Marketplaces** → select `cerebro-skills` → enable **Auto-update** (or set `"autoUpdate": true` on the `cerebro-skills` marketplace entry in `~/.claude/settings.json`).
+
 ## 2. Service Account (SA) Only Policy
 
 Cerebro CLI, local MCP, and SDKs strictly require **Service Account execution tokens**:
