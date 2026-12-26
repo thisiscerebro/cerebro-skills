@@ -29,8 +29,8 @@
 - `plugins/cerebro/.codex-plugin/plugin.json`
 - `plugins/cerebro/.antigravity-plugin/plugin.json`
 
-PR 전에 반드시 로컬 검증을 실행한다:
+PR 전에 `.agents/skills/` 미러 동기화 및 로컬 검증을 실행한다(CI는 무인자 `validate_skills.py`로 일치 여부를 강제한다):
 
 ```bash
-python3 scripts/validate_skills.py
+python3 scripts/validate_skills.py --sync
 ```

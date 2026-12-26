@@ -3,14 +3,17 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import py_compile
 import re
+import shutil
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGINS_DIR = ROOT / "plugins"
+AGENTS_SKILLS_DIR = ROOT / ".agents" / "skills"
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
@@ -320,8 +323,74 @@ def check_public_safety_and_python(problems: list[str]) -> None:
                     )
 
 
+def collect_files(base: Path) -> dict[str, bytes]:
+    if not base.is_dir():
+        return {}
+    return {
+        p.relative_to(base).as_posix(): p.read_bytes()
+        for p in sorted(base.rglob("*"))
+        if p.is_file()
+    }
+
+
+def sync_and_validate_remote_skills(sync: bool, problems: list[str]) -> None:
+    canonical: dict[str, Path] = {}
+    if PLUGINS_DIR.is_dir():
+        for plugin_dir in sorted(p for p in PLUGINS_DIR.iterdir() if p.is_dir()):
+            skills_dir = plugin_dir / "skills"
+            if not skills_dir.is_dir():
+                continue
+            for skill_dir in sorted(p for p in skills_dir.iterdir() if p.is_dir()):
+                canonical[skill_dir.name] = skill_dir
+
+    if sync:
+        if AGENTS_SKILLS_DIR.exists():
+            shutil.rmtree(AGENTS_SKILLS_DIR)
+        AGENTS_SKILLS_DIR.mkdir(parents=True, exist_ok=True)
+        for skill_name, src_dir in canonical.items():
+            shutil.copytree(src_dir, AGENTS_SKILLS_DIR / skill_name)
+
+    if not AGENTS_SKILLS_DIR.is_dir():
+        problems.append(
+            "missing .agents/skills/ mirror for Antigravity Remote (run 'python3 scripts/validate_skills.py --sync')"
+        )
+        return
+
+    mirrored = {
+        p.name for p in AGENTS_SKILLS_DIR.iterdir() if p.is_dir()
+    }
+    for missing in sorted(set(canonical) - mirrored):
+        problems.append(
+            f".agents/skills/{missing}: missing mirror of {canonical[missing].relative_to(ROOT)} "
+            "(run 'python3 scripts/validate_skills.py --sync')"
+        )
+    for extra in sorted(mirrored - set(canonical)):
+        problems.append(
+            f".agents/skills/{extra}: unexpected directory not present in plugins/*/skills/ "
+            "(run 'python3 scripts/validate_skills.py --sync')"
+        )
+    for skill_name, src_dir in canonical.items():
+        dst_dir = AGENTS_SKILLS_DIR / skill_name
+        if not dst_dir.is_dir():
+            continue
+        if collect_files(src_dir) != collect_files(dst_dir):
+            problems.append(
+                f".agents/skills/{skill_name} is out of sync with {src_dir.relative_to(ROOT)} "
+                "(run 'python3 scripts/validate_skills.py --sync')"
+            )
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Validate cerebro-skills manifests and .agents/skills mirror.")
+    parser.add_argument(
+        "--sync",
+        action="store_true",
+        help="Sync canonical plugins/*/skills/* into .agents/skills/* before validating.",
+    )
+    args = parser.parse_args()
+
     problems: list[str] = []
+    sync_and_validate_remote_skills(args.sync, problems)
     for json_path in sorted(ROOT.rglob("*.json")):
         if ".git" not in json_path.parts:
             load_json(json_path, problems)
@@ -334,7 +403,7 @@ def main() -> int:
             print(f"ERROR: {problem}", file=sys.stderr)
         return 1
 
-    print("OK: all cerebro-skills manifests, skills, links, and safety checks passed.")
+    print("OK: all cerebro-skills manifests, skills, .agents/skills mirrors, links, and safety checks passed.")
     return 0
 
 
