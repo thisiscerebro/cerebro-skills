@@ -51,7 +51,7 @@ cerebro insight lock --remove <id>
 ```
 
 - CLI (`dataset query`, `dataset pull`, `insight query`) and SDK (`connect()`, `query_insight` / `queryInsight`) honor `./cerebro.lock` automatically (override path with `--lock <path>` or bypass with `--no-lock`). Explicit `-r / --revision <rev>` on `insight query` takes precedence over `cerebro.lock`.
-- Expired dataset snapshots (`365+` days after retention cleanup when not locally cached) or retired insight revisions fail strictly (`SNAPSHOT_EXPIRED` / `UNKNOWN_REVISION`, Exit `4`) instead of silently falling back to latest.
+- Expired dataset snapshots (`365+` days after retention cleanup when not locally cached) or retired insight revisions fail strictly (`SNAPSHOT_EXPIRED` / `REVISION_NOT_FOUND`, Exit `4`) instead of silently falling back to latest.
 
 ## 4. Offline Bundles (`pull`) & Package-Manager Cache
 

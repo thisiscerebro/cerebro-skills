@@ -79,6 +79,7 @@ Some insight queries cross-check immutable baseline valuations against live tabl
 
 ## 5. Handling Common `insight-gateway` Errors
 
-- **`INVALID_GRAPHQL` / `GRAPHQL_EXECUTION_ERROR` (`ValidationError`, Exit `2`)**: Query syntax/field mismatch, query depth/complexity limit exceeded, or attempted `mutation`/`subscription`. Re-check `cerebro insight schema <id> --field ...` and split overly wide multi-alias queries into focused requests.
-- **`UNKNOWN_INSIGHT` / `UNKNOWN_REVISION` (`ScopeError`, Exit `4`)**: Insight is outside `(SA policy ∩ owner policy) ∩ X-Cerebro-Domains`, or the pinned revision is no longer served. Verify with `cerebro insight list` and `cerebro insight revisions <id>`.
-- **`INSIGHT_TIMEOUT` / `UPSTREAM_ERROR` (`UpstreamError`, Exit `5`)**: Knative Serving revisions scale from zero (`0 → 1`) on cold requests; the CLI/SDK retries transient `502/503/504` automatically.
+- **`INVALID_GRAPHQL` / `MUTATION_NOT_ALLOWED` (`ValidationError`, Exit `2`)**: Query syntax/field mismatch or attempted `mutation`/`subscription`. Re-check `cerebro insight schema <id> --field ...` before retrying.
+- **`QUERY_TOO_DEEP` (`EngineLimitError`, Exit `8`)**: Query selection nesting exceeded the insight's configured `maxDepth`. Flatten nested selections or split wide multi-alias queries into focused requests.
+- **`NOT_FOUND` / `REVISION_NOT_FOUND` (`ScopeError`, Exit `4`)**: Insight is outside `(SA policy ∩ owner policy) ∩ X-Cerebro-Domains`, or the pinned revision is no longer served. Verify with `cerebro insight list` and `cerebro insight revisions <id>`.
+- **`GRAPHQL_EXECUTION_ERROR` / `UPSTREAM_ERROR` / `UPSTREAM_UNAVAILABLE` (`UpstreamError`, Exit `5`)**: Knative Serving cold start (`0 → 1`) timeout or upstream GraphQL resolver failure (`502/503/504`); the CLI/SDK retries transient upstream errors automatically.
