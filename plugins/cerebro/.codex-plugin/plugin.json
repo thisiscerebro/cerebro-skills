@@ -1,6 +1,6 @@
 {
   "name": "cerebro",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Core Cerebro Platform analysis harness for Codex: governed local DuckDB data exploration, live dataset/service/insight discovery, read-only GraphQL insight & What-if simulations, Python/Node SDK development, and local cerebro mcp serve integration.",
   "author": {
     "name": "Cerebro"
