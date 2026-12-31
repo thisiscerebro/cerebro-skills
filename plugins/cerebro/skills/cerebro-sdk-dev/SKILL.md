@@ -8,7 +8,7 @@ description: >-
   Parquet/Polars/Arrow/Pandas handoff, `service-gateway` API calls,
   `insight-gateway` read-only GraphQL & What-if simulation calls
   (`query_insight` / `queryInsight`), and structured 7-class exception handling.
-  For interactive data exploration or CLI/MCP login setup, use
+  For interactive CLI data exploration or `cerebro` CLI login/setup, use
   `cerebro-analyst`.
 ---
 

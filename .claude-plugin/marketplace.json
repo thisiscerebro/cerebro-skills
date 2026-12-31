@@ -1,14 +1,14 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "cerebro-skills",
-  "description": "Cerebro Platform agent analysis harness — local DuckDB data exploration, read-only GraphQL domain insights, SDK development, and domain analysis skills with local MCP.",
+  "description": "Cerebro Platform CLI-first agent analysis harness — local DuckDB data exploration, read-only GraphQL domain insights, Python/Node SDK development, and compatibility local MCP.",
   "owner": {
     "name": "Cerebro"
   },
   "plugins": [
     {
       "name": "cerebro",
-      "description": "Core Cerebro Platform analysis harness: guided setup/auth, live dataset, external service & domain insight discovery, governed local DuckDB SQL exploration, read-only GraphQL insight & What-if simulations, Python/Node SDK engineering, and local cerebro mcp serve integration.",
+      "description": "CLI-first Cerebro Platform analysis harness: guided setup/auth, live dataset, external service & domain insight discovery, governed local DuckDB SQL exploration, read-only GraphQL insight & What-if simulations, Python/Node SDK engineering, and compatibility local cerebro mcp serve fallback.",
       "author": {
         "name": "Cerebro"
       },
