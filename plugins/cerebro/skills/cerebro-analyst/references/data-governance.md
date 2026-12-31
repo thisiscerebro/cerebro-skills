@@ -10,7 +10,7 @@ cerebro dataset doc <domain>/<slug>
 ```
 
 When executing SQL (`cerebro dataset query` or SDK `session.query`), JSON responses return `body.context.datasets.<ds>.unreadDocs`. If `unreadDocs` is non-empty:
-1. Read every listed document immediately (`dataset doc <doc_id>` or MCP `read_document`).
+1. Read every listed document immediately via `cerebro dataset doc <doc_id>` *(or MCP `read_document` only in shell-restricted hosts)*.
 2. Re-check filters, aggregations, exclusions, or caveats against those docs before presenting findings.
 
 ## 2. Schema, PIT Safety & Spatial CRS Contracts

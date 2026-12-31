@@ -1,20 +1,22 @@
 ---
 name: cerebro-analyst
 description: >-
-  Cerebro Platform data exploration, domain insight, and analysis harness. Use
-  when the user asks to discover available datasets, external services, or
-  domain insights (`insight-gateway`), query or analyze data on Cerebro (via CLI
-  or local DuckDB MCP), run interpretable GraphQL model queries or What-if
-  simulations (`cerebro insight`), verify data governance (domain docs, PIT
-  safety, spatial CRS, snapshots, immutable revisions, `cerebro.lock`), or set
-  up and authenticate the `cerebro` CLI (`install`, `login`, `doctor`). Routes
-  specialized domain analysis to installed `cerebro-domain-*` skills and
-  Python/Node application development to `cerebro-sdk-dev`.
+  Cerebro Platform CLI-first data exploration, domain insight, and analysis
+  harness. Use when the user asks to discover available datasets, external
+  services, or domain insights (`insight-gateway`), query or analyze data on
+  Cerebro via the `cerebro` CLI (with local DuckDB MCP kept only as a
+  compatibility fallback for shell-restricted hosts), run interpretable GraphQL
+  model queries or What-if simulations (`cerebro insight`), verify data
+  governance (domain docs, PIT safety, spatial CRS, snapshots, immutable
+  revisions, `cerebro.lock`), or set up and authenticate the `cerebro` CLI
+  (`install`, `login`, `doctor`). Routes specialized domain analysis to
+  installed `cerebro-domain-*` skills and Python/Node application development to
+  `cerebro-sdk-dev`.
 ---
 
 # Cerebro Analyst Harness
 
-Use this harness to discover live data, APIs & domain insights, enforce Cerebro data governance, and run reproducible local DuckDB analyses and read-only GraphQL model queries without overloading the server.
+Use this CLI-first harness to discover live data, APIs & domain insights, enforce Cerebro data governance, and run reproducible local DuckDB analyses and read-only GraphQL model queries without bloating agent context or overloading the server.
 
 ## 0. Preflight (Environment, Auto-Upgrade & Auth Check)
 
@@ -46,35 +48,34 @@ Summarize for the user:
 3. Permitted read-only domain insights & What-if simulation models (`insight-gateway`, including `defaultRevision` and `requires`).
 4. Whether local DuckDB cache is warm (`cachedDatasets`) or lockfile (`cerebro.lock`) is active.
 
-## 2. Harness Routing
+## 2. Harness Routing (CLI & SDK First, MCP Minimized)
 
 Pick the execution path that matches the user's goal:
 
+- **Default Execution (`cerebro` CLI First)**: Whenever shell execution is available (Claude Code, Codex, Antigravity local & remote), **prefer `cerebro` CLI commands (`--format json`, `-o ./out.parquet`) over MCP tools**. CLI calls keep context lean, write large outputs directly to files, and cover `dataset`, `service`, `insight`, `lock`, `cache`, and `upgrade` symmetrically.
+- **Python or Node.js/TypeScript Coding**: Load [cerebro-sdk-dev](../cerebro-sdk-dev/SKILL.md) whenever the user wants multi-query analysis scripts, notebooks, DataFrame/Arrow pipelines, ML workloads, or backend apps using `connect()`.
 - **Specialized Domain Analysis**: If an installed `cerebro-domain-*` skill matches the user's target domain (e.g., domain-specific methodology, schema conventions, PIT caveats), load that skill alongside this harness before writing SQL or GraphQL.
-- **Python or Node.js/TypeScript Coding**: Load [cerebro-sdk-dev](../cerebro-sdk-dev/SKILL.md) whenever the user wants SDK installation, scripts, notebooks, ML pipelines, or backend apps using `connect()`.
-- **CLI vs Local MCP vs SDK vs `--remote`**: Check [local-vs-remote.md](references/local-vs-remote.md). Default to local DuckDB (`cerebro dataset query` or bundled `cerebro mcp serve` tools) for SQL and `cerebro insight` / SDK `query_insight` for domain models; avoid `--remote` (`2560Mi` OOM cap) except for quick fallback checks.
+- **Compatibility Fallback (Local MCP vs `--remote`)**: Check [local-vs-remote.md](references/local-vs-remote.md). Use bundled local MCP (`cerebro mcp serve`) **only** in shell-restricted IDE chat hosts where CLI execution is unavailable; avoid `--remote` (`2560Mi` OOM cap) except for emergency lightweight fallback checks.
 
 ## 3. 6-Step Governed Analysis Loop
 
-Follow these steps in order before drawing any analytical conclusion:
+Follow these steps in order via the `cerebro` CLI before drawing any analytical conclusion *(fall back to the matching local MCP dataset tool only when shell execution is unavailable)*:
 
 1. **Read Dataset Docs First** (never assume metric meanings or exclusions):
-   - CLI: `cerebro dataset list --format json` → `cerebro dataset doc <domain>/<slug>`
-   - MCP: `list_datasets` → `read_document`
+   - `cerebro dataset list --format json` → `cerebro dataset doc <domain>/<slug>`
 2. **Inspect Table Schema & Contracts** (verify join keys, `epistemic`, `pitSafe`, `spatialCrs`):
-   - CLI: `cerebro dataset tables --datasets <ds> --format json` → `cerebro dataset schema <ds>.<table>`
-   - MCP: `find_tables` → `get_table_schema`
+   - `cerebro dataset tables --datasets <ds> --format json` → `cerebro dataset schema <ds>.<table> --format json`
 3. **Lock Reproducibility** (dataset snapshots + insight revisions in `cerebro.lock`):
    - Datasets: `cerebro dataset snapshots <ds>` → `cerebro dataset lock <ds>` (`--upgrade` to advance, `--check` to detect drift)
    - Insights: `cerebro insight revisions <id>` → `cerebro insight lock <id>` (or `--revision <id>=<rev>`)
    - Optional pre-warming: `cerebro dataset pull <ds> --pin` (for fast repeat or `--offline` SQL analysis)
 4. **Execute Locally & Audit Governance Hints**:
-   - Small exploratory SQL: `cerebro dataset query --datasets <ds> --sql "SELECT ... LIMIT 50"` (or MCP `query`)
-   - Large result sets: **always export directly to file** (`-o result.parquet`, `.csv`, or `.jsonl`) so row payloads do not flood agent context:
+   - Small exploratory SQL: `cerebro dataset query --datasets <ds> --sql "SELECT ... LIMIT 50" --format json`
+   - Large result sets: **always export directly to file** (`-o result.parquet`, `.csv`, or `.jsonl`) instead of stdout/MCP JSON so row payloads do not flood agent context:
      ```bash
      cerebro dataset query --datasets <ds> -o ./out.parquet --sql "SELECT ..."
      ```
-   - Inspect `body.context.datasets.<ds>.unreadDocs` in JSON output. If non-empty, read every listed document before trusting or finalizing conclusions. See [data-governance.md](references/data-governance.md).
+   - Inspect `body.context.datasets.<ds>.unreadDocs` in JSON output. If non-empty, read every listed document (`cerebro dataset doc <doc_id>`) before trusting or finalizing conclusions. See [data-governance.md](references/data-governance.md).
 5. **Combine External API Data (`service-gateway`) When Needed**:
    - Discover & call read-only endpoints in order: `service list` / `service search` → `service endpoints` → `service guide` → `service schema` → `service call` / `service multi-call`. See [service-gateway.md](references/service-gateway.md).
 6. **Query Interpretable Domain Insights & What-if Simulations (`insight-gateway`)**:

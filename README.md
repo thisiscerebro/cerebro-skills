@@ -1,6 +1,6 @@
 # Cerebro Skills — Agent Analysis Harness
 
-[Cerebro Platform](https://cerebro.crafthomelab.com) 데이터셋·외부 서비스(`service-gateway`)·읽기 전용 도메인 인사이트 모형(`insight-gateway`)을 로컬 DuckDB(`v2.0.1`) · `cerebro mcp serve` · Python(`cerebro-sdk`) / TypeScript(`@cerebro/sdk`) SDK로 탐색하고 분석하기 위한 **Claude Code · OpenAI Codex · Google Antigravity** 호환 플러그인 및 분석 하네스 저장소다.
+[Cerebro Platform](https://cerebro.crafthomelab.com) 데이터셋·외부 서비스(`service-gateway`)·읽기 전용 도메인 인사이트 모형(`insight-gateway`)을 **`cerebro` CLI(로컬 DuckDB `v2.0.1`) · Python(`cerebro-sdk`) / TypeScript(`@cerebro/sdk`) SDK 우선**으로 탐색·분석하기 위한 **Claude Code · OpenAI Codex · Google Antigravity** 호환 플러그인 및 분석 하네스 저장소다(쉘 미지원 클라이언트를 위한 호환용 로컬 `cerebro mcp serve` 번들 포함).
 
 ## 1. 플러그인 · 스킬 설치 및 업그레이드
 
@@ -16,7 +16,7 @@ GitHub 계정이나 저장소 권한 없이 공개 HTTPS로 바로 설치할 수
 
 ## 2. 사전 준비 (CLI 설치·통합 업그레이드 및 Service Account 로그인)
 
-플러그인에 번들된 로컬 MCP(`cerebro mcp serve`), `cerebro insight` CLI, Python/TypeScript SDK 모두 로컬 `cerebro` 바이너리를 사용한다. 또한 `cerebro-analyst` 스킬은 세션 시작(Preflight) 시 24시간 캐시로 새 릴리스를 감지(`updateAvailable`)하면 `cerebro upgrade`를 안내·실행한다.
+`cerebro` CLI(`dataset` · `service` · `insight`), Python/TypeScript SDK, 호환용 로컬 MCP(`cerebro mcp serve`) 모두 로컬 `cerebro` 바이너리를 사용한다. 또한 `cerebro-analyst` 스킬은 세션 시작(Preflight) 시 24시간 캐시로 새 릴리스를 감지(`updateAvailable`)하면 `cerebro upgrade`를 안내·실행한다.
 
 ```bash
 # macOS / Linux (amd64 · arm64) — 최초 1회 부트스트랩 설치
@@ -41,10 +41,10 @@ cerebro doctor
 
 | 구성 요소 | 역할 |
 |---|---|
-| **`cerebro-analyst`** | CLI/인증 진단(Preflight), `cerebro guide --with-datasets` · `service list` · `insight list` 실시간 카탈로그 탐색, 6단계 거버넌스 분석 루프(`doc` → `schema` → `cerebro.lock` 스냅샷·리비전 잠금 → 로컬 DuckDB/`-o out.parquet` → `service-gateway` → `insight-gateway` 읽기 전용 GraphQL·What-if 시뮬레이션) |
+| **`cerebro-analyst`** | **CLI 우선(CLI-first)** 분석 하네스: CLI/인증 진단(Preflight), `cerebro guide --with-datasets` · `service list` · `insight list` 실시간 카탈로그 탐색, 6단계 거버넌스 분석 루프(`doc` → `schema` → `cerebro.lock` 스냅샷·리비전 잠금 → 로컬 DuckDB/`-o out.parquet` → `service-gateway` → `insight-gateway` 읽기 전용 GraphQL·What-if 시뮬레이션) |
 | **`cerebro-sdk-dev`** | R2 배포 Python(`cerebro-sdk`) / Node(`@cerebro/sdk`) 설치, 단일 영속 세션(`connect()`), Zero-JSON Parquet 핸드오프(`query_polars`/`query_arrow`/`query_pandas`/`queryParquet`), `call_service`·`query_insight` 대칭 호출, 7종 예외 처리 스캐폴딩 |
-| **`cerebro` MCP** | `.mcp.json` (Claude/Codex) · `mcp_config.json` (Antigravity)가 로컬 stdio `cerebro mcp serve`를 자동 연결(OOM 없는 로컬 DuckDB 실행) |
-| **`rules/AGENTS.md`** | SA 전용, SQL·인사이트 가이드/스키마 선행 확인, 결측(`null`) `0` 대체 금지, `unreadDocs` 해소 전 결론 금지, 대용량 stdout 금지 규칙 |
+| **`cerebro` MCP (호환·보조)** | `.mcp.json` (Claude/Codex) · `mcp_config.json` (Antigravity)이 로컬 stdio `cerebro mcp serve`를 호환 번들로 유지(쉘 실행이 가능한 환경에서는 컨텍스트 절약을 위해 CLI·SDK를 우선 사용) |
+| **`rules/AGENTS.md`** | SA 전용, **CLI·SDK 우선 및 MCP 호출 최소화**, SQL·인사이트 가이드/스키마 선행 확인, 결측(`null`) `0` 대체 금지, `unreadDocs` 해소 전 결론 금지, 대용량 stdout 금지 규칙 |
 
 ## 4. 확장 로드맵 (도메인 분석 하네스)
 

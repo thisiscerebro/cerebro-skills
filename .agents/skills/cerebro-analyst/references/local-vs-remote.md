@@ -1,29 +1,26 @@
-# Execution Modes: CLI vs Local MCP vs SDK vs `--remote`
+# Execution Modes: CLI & SDK First vs Compatibility MCP & `--remote`
 
-Cerebro Platform separates **Control Plane & Governance** (`api.cerebro.crafthomelab.com`, 15-minute scoped R2 STS) from **SQL Compute** (local DuckDB `v2.0.1` + 4 MiB loopback cache proxy). Choose the entry point that best fits the task:
+Cerebro Platform separates **Control Plane & Governance** (`api.cerebro.crafthomelab.com`, 15-minute scoped R2 STS) from **SQL Compute** (local DuckDB `v2.0.1` + 4 MiB loopback cache proxy). Follow the **CLI/SDK-first** priority order below to keep agent context lean and maintain full feature symmetry:
 
-| Mode | Command / Entry | Where Compute Runs | Best Used For | Key Limits / Notes |
+| Priority / Mode | Command / Entry | Where Compute Runs | Best Used For | Key Limits / Notes |
 |---|---|---|---|---|
-| **Local CLI** | `cerebro dataset query` | Client DuckDB (`~/.cerebro/cache`) | Shell exploration, repeatable scripts, exporting `-o out.parquet` | Starts DuckDB per command; non-TTY pipes emit 5-field JSON automatically |
-| **Local MCP** | `cerebro mcp serve` | Client DuckDB (persistent stdio server) | Claude Code, Codex, Antigravity, Cursor interactive SQL & catalog tools | Exposes 6 local dataset tools (`list_datasets`, `read_document`, `find_tables`, `get_table_schema`, `list_snapshots`, `query`); keeps extension load & STS in memory |
-| **Python / TS SDK** | `cerebro-sdk` / `@cerebro/sdk` | Client DuckDB + gateway RPC via `cerebro sdk-serve` | Multi-query analysis, DataFrames/Arrow, `service` & `insight` calls, ML/apps | Single persistent worker; Zero-JSON Parquet handoff (`query_polars`, `query_arrow`, `query_pandas`, `queryParquet`) + `call_service` / `query_insight` |
-| **Domain Insights & Services** | `cerebro insight ...` / `cerebro service ...` | Server Knative revisions (`insight-gateway`) / upstream proxy (`service-gateway`) | Read-only (`Query`-only) valuation/attribution models, What-if simulations, live APIs | Online only; 3-tier revision pinning (`-r <rev>` → `cerebro.lock` → `defaultRevision`) |
-| **Remote SQL Fallback** | `cerebro dataset query --remote` (or `/mcp` HTTP) | Server `query-runner` (homelab k8s) | Quick single lightweight checks without local cache warm-up | Strict `2560Mi` OOM limit & timeout; switch to local mode on `EngineLimitError` (Exit `8`) |
+| **1. Local CLI (Default)** | `cerebro dataset\|service\|insight ...` | Client DuckDB (`~/.cerebro/cache`) + online gateways | Shell exploration, catalog/schema inspection, `-o out.parquet`, `cerebro.lock`, `service` & `insight` queries | Non-TTY pipes emit 5-field JSON automatically; zero inline row bloat when using `-o` or `jq` |
+| **1. Python / TS SDK (Default for Code)** | `cerebro-sdk` / `@cerebro/sdk` | Client DuckDB + gateway RPC via `cerebro sdk-serve` | Multi-query analysis, DataFrames/Arrow, `service` & `insight` calls, notebooks, ML/apps | Single persistent worker; Zero-JSON Parquet handoff (`query_polars`, `query_arrow`, `query_pandas`, `queryParquet`) + `call_service` / `query_insight` |
+| **2. Local MCP (Compatibility Fallback)** | `cerebro mcp serve` | Client DuckDB (persistent stdio server) | **Shell-restricted IDE chat hosts** where CLI/bash execution is unavailable | Exposes only 6 dataset tools (`list_datasets`, `read_document`, `find_tables`, `get_table_schema`, `list_snapshots`, `query`); returns inline JSON into context |
+| **3. Remote SQL Fallback** | `cerebro dataset query --remote` (or `/mcp` HTTP) | Server `query-runner` (homelab k8s) | Emergency single lightweight check without local cache warm-up | Strict `2560Mi` OOM limit & timeout; switch to local CLI/SDK on `EngineLimitError` (Exit `8`) |
 
-## Bundled Local MCP Tools (`cerebro mcp serve`)
+## Why CLI & SDK Take Priority Over MCP
 
-When this plugin is enabled, the bundled `cerebro` stdio MCP server provides the 6 local DuckDB dataset tools:
-- `list_datasets`: Catalog listing + `documents[]` guides
-- `read_document`: Full domain guide / methodology / recipe text (`<domain>/<slug>`)
-- `find_tables`: Search tables by dataset, domain, key kind/scheme, `epistemic`, `pitSafe`, `spatialRole`, or keyword
-- `get_table_schema`: Columns, types, PIT metadata, spatial CRS, and provenance
-- `list_snapshots`: Available snapshot IDs & timestamps
-- `query`: Read-only DuckDB SQL executed locally (use `--remote` only when explicitly launching `cerebro mcp serve --remote`)
+1. **Context Efficiency**: MCP `tools/call` injects full JSON payloads directly into conversation context. With the `cerebro` CLI or SDK, you can export directly to disk (`-o ./result.parquet`), slice GraphQL schemas (`cerebro insight schema <id> --field ...`), or pipe JSON envelopes through shell/Python filters.
+2. **Full Capability Symmetry**: Local `cerebro mcp serve` covers only 6 dataset tools, whereas the `cerebro` CLI and SDKs cover `dataset`, `service`, `insight`, `lock`, `cache`, `auth`, and `upgrade` uniformly.
+3. **Identical Local & Remote Agent Execution**: Both local terminals and cloud-hosted Remote Agent VMs (such as Antigravity Remote Agents, where off-VM hosts do not attach local `stdio` MCP servers into `<mcp_servers>`) run the exact same `cerebro` CLI and SDK commands against local DuckDB and R2 STS cache.
 
-*(Note: External API proxy calls and read-only domain insights run online against `service-gateway` / `insight-gateway` — invoke them via CLI `cerebro service ...` / `cerebro insight ...`, Python/Node SDK `session.call_service` / `session.query_insight`, or Cerebro's remote `/mcp` endpoint. In cloud-hosted Remote Agent VMs such as Antigravity Remote Agents where the off-VM host does not attach local `stdio` MCP servers into `<mcp_servers>`, call the pre-installed `cerebro` CLI (`cerebro dataset list|doc|tables|schema|snapshots|query`) or `cerebro-sdk` / `@cerebro/sdk` directly — they execute against the exact same local DuckDB engine, R2 STS cache, and governance contracts.)*
+## Bundled Local MCP Tools (Compatibility / Shell-Less Fallback Only)
 
-### Pinning Scope in Local MCP or CLI
+`.mcp.json` and `mcp_config.json` remain bundled for backward compatibility and shell-restricted hosts (`list_datasets`, `read_document`, `find_tables`, `get_table_schema`, `list_snapshots`, `query`). When shell access is available, prefer the equivalent `cerebro dataset list|doc|tables|schema|snapshots|query` CLI commands instead of calling MCP tools.
+
+### Pinning Scope & Resource Caps
 
 - Limit attached domains per command or session with `--domains <domain1,domain2>` (applied as `X-Cerebro-Domains` intersection).
-- Restrict DuckDB memory or runtime cleanly with `--memory-limit 2GB --timeout-secs 120`.
-- Remember: MCP `query` returns inline JSON rows. Whenever a query might return large tables, run CLI `cerebro dataset query -o ./result.parquet` or use the SDK Zero-JSON Parquet methods instead.
+- Restrict local DuckDB memory or runtime cleanly with `--memory-limit 2GB --timeout-secs 120`.
+- Whenever a query might return large tables, always use CLI `cerebro dataset query -o ./result.parquet` or SDK Zero-JSON Parquet methods.
