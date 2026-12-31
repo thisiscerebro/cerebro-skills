@@ -42,8 +42,8 @@ Do **not** guess or hardcode available datasets, services, insights, or visualiz
 cerebro guide --format markdown
 cerebro dataset list --format table        # Default tier=gold (pass --tier all to include silver; if total > 50, pass --all or --offset 50)
 cerebro service list --format table        # If total > 50, pass --all or --offset 50 (or filter via --keyword <kw>)
-cerebro insight list --format table
-cerebro kit list --format table            # Permitted map/chart/reference visualization kits
+cerebro insight list --format table        # If total > 50, pass --all (or filter via --domain / --keyword)
+cerebro kit list --format table            # Permitted map/chart/reference visualization kits (pass --all if total > 50)
 ```
 
 *(When programmatic JSON is needed, filter first with `--domain <domain>` / `--keyword <kw>` / `--compact`, or pipe through `jq` so full `sources[]` arrays do not flood or truncate stdout.)*
@@ -81,7 +81,7 @@ Follow these steps in order via the `cerebro` CLI before drawing any analytical 
    - Insights: `cerebro insight revisions <id>` → `cerebro insight lock <id>` (or `--revision <id>=<rev>`)
    - Optional pre-warming: `cerebro dataset pull <ds> --pin` (for fast repeat or `--offline` SQL analysis)
 4. **Execute Locally & Audit Governance Hints**:
-   - Small exploratory SQL (always qualify `<ds>.<table>` and pass `--datasets <ds>` for compatibility with pre-`0.3.2` binaries):
+   - Small exploratory SQL (always qualify `<ds>.<table>`; `cerebro >= 0.4.0` auto-infers `<ds>` from `<ds>.<table>`, while `--datasets <ds>` stays supported):
      `cerebro dataset query --datasets <ds> --sql "SELECT ... FROM <ds>.<table> LIMIT 50" --format json`
    - Large result sets: **always export directly to file** (`-o result.parquet`, `.csv`, or `.jsonl`) instead of stdout/MCP JSON so row payloads do not flood agent context:
      ```bash
@@ -91,10 +91,11 @@ Follow these steps in order via the `cerebro` CLI before drawing any analytical 
 5. **Combine External API Data (`service-gateway`) When Needed**:
    - Discover & call read-only endpoints in order: `service list [--all|--keyword <kw>]` → `service endpoints --service <svc> [--all|--keyword <kw>]` → `service guide` → `service schema` → `service call` / `service multi-call` *(if semantic `service search` returns `EMBEDDING_UNAVAILABLE`, use `service list` / `service endpoints` without positional query)*. See [service-gateway.md](references/service-gateway.md).
 6. **Query Interpretable Domain Insights & What-if Simulations (`insight-gateway`)**:
-   - Discover & execute read-only (`Query`-only) GraphQL models in order: `insight list` → `insight guide <id>` → `insight schema <id> --field <rootField>` *(always slice with `--field`/`--type` first instead of dumping full 50+ KB SDL)* → `insight revisions <id>` / `insight lock <id>` → `insight query <id> [-r <revision>]`. Never impute `null` domain caveats as `0`. See [insight-gateway.md](references/insight-gateway.md).
+   - Discover & execute read-only (`Query`-only) GraphQL models in order: `insight list [--all]` → `insight guide <id>` → `insight schema <id> --field <rootField>` *(always slice with `--field`/`--type` first instead of dumping full 50+ KB SDL)* → `insight revisions <id>` / `insight lock <id>` → `insight query <id> [-r <revision>]`. Never impute `null` domain caveats as `0`. See [insight-gateway.md](references/insight-gateway.md).
 
 ## 4. Security & Error Contract
 
 - **Secrets**: Never pass raw keys on argv (`--api-key`), never print/log `cgsa_`·`cgao_`·`cgrt_` values, and never store tokens in git.
 - **5-Field JSON Envelope & Exit Codes**: Non-TTY pipes emit `{ok, status, headers, body, error}` automatically (`0` ok, `2` `ValidationError`, `3` `AuthError`, `4` `ScopeError`, `5` `UpstreamError`, `6` `StorageCacheError`, `7` `ClientCompatError`, `8` `EngineLimitError`). Follow `error.hint` when recovering.
+- **Local Diagnostic Log Triage**: On unexpected gateway `5xx`, lease/cache, or DuckDB failures, inspect recent redacted CLI failures with `cerebro issue logs --errors-only --lines 50` (and attach `--include-cli-logs` via `cerebro-issue-reporter` when reporting).
 - **Persistent Cache Hygiene**: `~/.cerebro/cache/` never evicts cached Parquet chunks automatically. Run `cerebro cache status` or `cerebro cache prune --older-than 30d --revoked --dry-run` when warned (`>= 20 GiB` cache or `< 5 GiB` free disk).
