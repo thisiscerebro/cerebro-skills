@@ -37,12 +37,12 @@ Never file speculative or unverified reports. Complete these four checks first:
      ```
 4. **Enforce Strict Formatting & Zero-Secret Rules**:
    - **`title`**: `5..120` chars, single line, format `[<target>] <concise symptom or request>`.
-   - **`description`**: **`20..2000` chars maximum** (server rejects `> 2000` chars with `400 DESCRIPTION_TOO_LONG`). Keep prose dense and structured; put SQL/GraphQL/repro steps in `--spec-json` and plots/logs in `--attach` / `--include-cli-logs`.
+   - **`description`**: **`20..2000` chars maximum** (server rejects `> 2000` chars with `400 DESCRIPTION_TOO_LONG`). Keep prose dense and structured; put SQL/GraphQL/repro steps in `--spec` and plots/logs in `--attach` / `--include-cli-logs`.
    - **Zero-Secret**: Never include raw tokens (`cgsa_`, `cgao_`, `cgrt_`, `cgat_`, `cgst_`), `Bearer` headers, or private keys anywhere in `title`, `description`, `spec`, or comments (server rejects with `400 SECRET_DETECTED_IN_PAYLOAD`).
 
 ## 1. Choose One of the 6 Issue Categories
 
-Read [category-templates.md](references/category-templates.md) for exact `--spec-json` fields and ready-to-run templates.
+Read [category-templates.md](references/category-templates.md) for exact `--spec` fields and ready-to-run templates.
 
 | Category | When to Use | Required `spec` Fields |
 |---|---|---|
@@ -66,7 +66,7 @@ cerebro issue create \
   --category dataset_defect \
   --title "[apt_trade.trades] 2024-03 해제 거래 미분리 의심" \
   --description-file ./issue-body.md \
-  --spec-json '{"dataset":"apt_trade","table":"apt_trade.trades","snapshotId":"42","defectType":"value_anomaly","reproSql":"SELECT ym, count(*) FROM apt_trade.trades WHERE ym = '\''2024-03'\'' GROUP BY 1","expectedVsActual":"해제 건 제외 시 3,120건 기대 대비 3,490건 관측"}' \
+  --spec '{"dataset":"apt_trade","table":"apt_trade.trades","snapshotId":"42","defectType":"value_anomaly","reproSql":"SELECT ym, count(*) FROM apt_trade.trades WHERE ym = '\''2024-03'\'' GROUP BY 1","expectedVsActual":"해제 건 제외 시 3,120건 기대 대비 3,490건 관측"}' \
   --attach ./anomaly-chart.png \
   --format json
 
@@ -75,7 +75,7 @@ cerebro issue create \
   --category client_tooling \
   --title "[local_duckdb] spatial ST_Intersects 실행 시 확장 로드 실패" \
   --description-file ./cli-bug.md \
-  --spec-json '{"component":"local_duckdb","subKind":"bug","reproSteps":"cerebro dataset query --datasets geo_boundary --sql \"SELECT ST_Point(127.0, 37.5)\""}' \
+  --spec '{"component":"local_duckdb","subKind":"bug","reproSteps":"cerebro dataset query --datasets geo_boundary --sql \"SELECT ST_Point(127.0, 37.5)\""}' \
   --include-cli-logs \
   --log-lines 200 \
   --format json

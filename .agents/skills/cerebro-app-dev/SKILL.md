@@ -37,10 +37,10 @@ Execute these steps in order before writing UI components:
    cerebro dataset list --domain <domain> --format table
    cerebro dataset doc <domain>/<slug> --format markdown
    cerebro dataset schema <ds>.<table> --format json
-   cerebro insight list --format table
+   cerebro insight list --format table        # Pass --all if total > 50
    cerebro insight guide <insight_id>
    cerebro insight schema <insight_id> --field <rootField>
-   cerebro kit list --format table
+   cerebro kit list --format table            # Pass --all if total > 50
    cerebro kit guide <kit_id> --format markdown
    cerebro kit manifest <kit_id> --format json
    ```
