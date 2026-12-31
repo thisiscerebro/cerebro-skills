@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "cerebro",
   "displayName": "Cerebro",
-  "version": "0.3.4",
-  "description": "CLI-first Cerebro Platform analysis harness: guided setup/auth, live dataset, external service & domain insight discovery, governed local DuckDB SQL exploration, read-only GraphQL insight & What-if simulation queries, Python/Node SDK engineering, and compatibility local cerebro mcp serve fallback.",
+  "version": "0.4.0",
+  "description": "CLI-first Cerebro Platform analysis harness: guided setup/auth, live dataset, external service & domain insight discovery, governed local DuckDB SQL exploration, read-only GraphQL insight & What-if simulation queries, structured issue & CLI diagnostic log reporting, Python/Node SDK engineering, and compatibility local cerebro mcp serve fallback.",
   "author": {
     "name": "Cerebro"
   },

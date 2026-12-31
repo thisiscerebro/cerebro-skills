@@ -10,8 +10,9 @@ description: >-
   governance (domain docs, PIT safety, spatial CRS, snapshots, immutable
   revisions, `cerebro.lock`), or set up and authenticate the `cerebro` CLI
   (`install`, `login`, `doctor`). Routes specialized domain analysis to
-  installed `cerebro-domain-*` skills and Python/Node application development to
-  `cerebro-sdk-dev`.
+  installed `cerebro-domain-*` skills, Python/Node application development to
+  `cerebro-sdk-dev`, and structured platform bug/data/insight feedback reporting
+  to `cerebro-issue-reporter`.
 ---
 
 # Cerebro Analyst Harness
@@ -52,9 +53,10 @@ Summarize for the user:
 
 Pick the execution path that matches the user's goal:
 
-- **Default Execution (`cerebro` CLI First)**: Whenever shell execution is available (Claude Code, Codex, Antigravity local & remote), **prefer `cerebro` CLI commands (`--format json`, `-o ./out.parquet`) over MCP tools**. CLI calls keep context lean, write large outputs directly to files, and cover `dataset`, `service`, `insight`, `lock`, `cache`, and `upgrade` symmetrically.
+- **Default Execution (`cerebro` CLI First)**: Whenever shell execution is available (Claude Code, Codex, Antigravity local & remote), **prefer `cerebro` CLI commands (`--format json`, `-o ./out.parquet`) over MCP tools**. CLI calls keep context lean, write large outputs directly to files, and cover `dataset`, `service`, `insight`, `issue`, `lock`, `cache`, and `upgrade` symmetrically.
 - **Python or Node.js/TypeScript Coding**: Load [cerebro-sdk-dev](../cerebro-sdk-dev/SKILL.md) whenever the user wants multi-query analysis scripts, notebooks, DataFrame/Arrow pipelines, ML workloads, or backend apps using `connect()`.
 - **Specialized Domain Analysis**: If an installed `cerebro-domain-*` skill matches the user's target domain (e.g., domain-specific methodology, schema conventions, PIT caveats), load that skill alongside this harness before writing SQL or GraphQL.
+- **Platform Feedback & Defect Reporting (`cerebro issue`)**: When you uncover a dataset quality defect, missing dataset/service need, `insight-gateway` model anomaly, guide documentation gap, or CLI/DuckDB error — or need to check status/reply on a prior `ISS-<number>` — load [cerebro-issue-reporter](../cerebro-issue-reporter/SKILL.md).
 - **Compatibility Fallback (Local MCP vs `--remote`)**: Check [local-vs-remote.md](references/local-vs-remote.md). Use bundled local MCP (`cerebro mcp serve`) **only** in shell-restricted IDE chat hosts where CLI execution is unavailable; avoid `--remote` (`2560Mi` OOM cap) except for emergency lightweight fallback checks.
 
 ## 3. 6-Step Governed Analysis Loop
