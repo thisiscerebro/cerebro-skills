@@ -35,16 +35,19 @@ cerebro auth status --format json
 
 ## 1. Live Capability Discovery ("What Can I Do?")
 
-Do **not** guess or hardcode available datasets, services, or insights. Query the live catalog scoped to the active SA (`(SA policy ∩ owner policy) ∩ X-Cerebro-Domains`):
+Do **not** guess or hardcode available datasets, services, or insights, and **avoid dumping `cerebro guide --with-datasets --format json` or unfiltered `cerebro dataset list --format json` (~260+ KB) straight into context**. Query lean summaries scoped to the active SA (`(SA policy ∩ owner policy) ∩ X-Cerebro-Domains`):
 
 ```bash
-cerebro guide --with-datasets --format json
-cerebro service list --format json
-cerebro insight list --format json
+cerebro guide --format markdown
+cerebro dataset list --format table        # Default tier=gold (pass --tier all to include silver; if total > 50, pass --all or --offset 50)
+cerebro service list --format table        # If total > 50, pass --all or --offset 50 (or filter via --keyword <kw>)
+cerebro insight list --format table
 ```
 
+*(When programmatic JSON is needed, filter first with `--domain <domain>` / `--keyword <kw>` / `--compact`, or pipe through `jq` so full `sources[]` arrays do not flood or truncate stdout.)*
+
 Summarize for the user:
-1. Permitted datasets grouped by domain/tier (`gold` / `silver`), including their `documents[]` guides.
+1. Permitted datasets grouped by domain/tier (`gold` / `silver`), including their `documents[]` guides (check `total` vs `limit` so page 2+ items are never missed).
 2. Permitted external API integrations (`service-gateway` services).
 3. Permitted read-only domain insights & What-if simulation models (`insight-gateway`, including `defaultRevision` and `requires`).
 4. Whether local DuckDB cache is warm (`cachedDatasets`) or lockfile (`cerebro.lock`) is active.
@@ -53,7 +56,7 @@ Summarize for the user:
 
 Pick the execution path that matches the user's goal:
 
-- **Default Execution (`cerebro` CLI First)**: Whenever shell execution is available (Claude Code, Codex, Antigravity local & remote), **prefer `cerebro` CLI commands (`--format json`, `-o ./out.parquet`) over MCP tools**. CLI calls keep context lean, write large outputs directly to files, and cover `dataset`, `service`, `insight`, `issue`, `lock`, `cache`, and `upgrade` symmetrically.
+- **Default Execution (`cerebro` CLI First)**: Whenever shell execution is available (Claude Code, Codex, Antigravity local & remote), **prefer `cerebro` CLI commands (`--format table` for human/compact discovery, `--format json` + `jq` for structured fields, `-o ./out.parquet` for data) over MCP tools**. CLI calls keep context lean, write large outputs directly to files, and cover `dataset`, `service`, `insight`, `issue`, `lock`, `cache`, and `upgrade` symmetrically.
 - **Python or Node.js/TypeScript Coding**: Load [cerebro-sdk-dev](../cerebro-sdk-dev/SKILL.md) whenever the user wants multi-query analysis scripts, notebooks, DataFrame/Arrow pipelines, ML workloads, or backend apps using `connect()`.
 - **Specialized Domain Analysis**: If an installed `cerebro-domain-*` skill matches the user's target domain (e.g., domain-specific methodology, schema conventions, PIT caveats), load that skill alongside this harness before writing SQL or GraphQL.
 - **Platform Feedback & Defect Reporting (`cerebro issue`)**: When you uncover a dataset quality defect, missing dataset/service need, `insight-gateway` model anomaly, guide documentation gap, or CLI/DuckDB error — or need to check status/reply on a prior `ISS-<number>` — load [cerebro-issue-reporter](../cerebro-issue-reporter/SKILL.md).
@@ -63,25 +66,28 @@ Pick the execution path that matches the user's goal:
 
 Follow these steps in order via the `cerebro` CLI before drawing any analytical conclusion *(fall back to the matching local MCP dataset tool only when shell execution is unavailable)*:
 
-1. **Read Dataset Docs First** (never assume metric meanings or exclusions):
-   - `cerebro dataset list --format json` → `cerebro dataset doc <domain>/<slug>`
-2. **Inspect Table Schema & Contracts** (verify join keys, `epistemic`, `pitSafe`, `spatialCrs`):
-   - `cerebro dataset tables --datasets <ds> --format json` → `cerebro dataset schema <ds>.<table> --format json`
+1. **Read Dataset Docs First** (never assume metric meanings or exclusions; do not re-run unfiltered `dataset list` if already inspected):
+   - Narrow search if needed: `cerebro dataset list --domain <domain> --format table` (or `--keyword <kw>`, `--tier all` for Silver)
+   - Read guide in lean Markdown: `cerebro dataset doc <domain>/<slug> --format markdown`
+2. **Inspect Table Schema & Contracts** (always pass dot-qualified `<ds>.<table>`; verify join keys, `epistemic`, `pitSafe`, `spatialCrs`):
+   - `cerebro dataset tables --dataset <ds> --format table` *(note: unfiltered `dataset tables` defaults to `limit=20`; pass `--all` or `--limit 50` when scanning wide domains)*
+   - `cerebro dataset schema <ds>.<table> --format json`
 3. **Lock Reproducibility** (dataset snapshots + insight revisions in `cerebro.lock`):
    - Datasets: `cerebro dataset snapshots <ds>` → `cerebro dataset lock <ds>` (`--upgrade` to advance, `--check` to detect drift)
    - Insights: `cerebro insight revisions <id>` → `cerebro insight lock <id>` (or `--revision <id>=<rev>`)
    - Optional pre-warming: `cerebro dataset pull <ds> --pin` (for fast repeat or `--offline` SQL analysis)
 4. **Execute Locally & Audit Governance Hints**:
-   - Small exploratory SQL: `cerebro dataset query --datasets <ds> --sql "SELECT ... LIMIT 50" --format json`
+   - Small exploratory SQL (always qualify `<ds>.<table>` and pass `--datasets <ds>` for compatibility with pre-`0.3.2` binaries):
+     `cerebro dataset query --datasets <ds> --sql "SELECT ... FROM <ds>.<table> LIMIT 50" --format json`
    - Large result sets: **always export directly to file** (`-o result.parquet`, `.csv`, or `.jsonl`) instead of stdout/MCP JSON so row payloads do not flood agent context:
      ```bash
-     cerebro dataset query --datasets <ds> -o ./out.parquet --sql "SELECT ..."
+     cerebro dataset query --datasets <ds> -o ./out.parquet --sql "SELECT ... FROM <ds>.<table>"
      ```
-   - Inspect `body.context.datasets.<ds>.unreadDocs` in JSON output. If non-empty, read every listed document (`cerebro dataset doc <doc_id>`) before trusting or finalizing conclusions. See [data-governance.md](references/data-governance.md).
+   - Inspect `body.context.datasets.<ds>.unreadDocs` in JSON output. If non-empty, read every listed document (`cerebro dataset doc <doc_id> --format markdown`) before trusting or finalizing conclusions. See [data-governance.md](references/data-governance.md).
 5. **Combine External API Data (`service-gateway`) When Needed**:
-   - Discover & call read-only endpoints in order: `service list` / `service search` → `service endpoints` → `service guide` → `service schema` → `service call` / `service multi-call`. See [service-gateway.md](references/service-gateway.md).
+   - Discover & call read-only endpoints in order: `service list [--all|--keyword <kw>]` → `service endpoints --service <svc> [--all|--keyword <kw>]` → `service guide` → `service schema` → `service call` / `service multi-call` *(if semantic `service search` returns `EMBEDDING_UNAVAILABLE`, use `service list` / `service endpoints` without positional query)*. See [service-gateway.md](references/service-gateway.md).
 6. **Query Interpretable Domain Insights & What-if Simulations (`insight-gateway`)**:
-   - Discover & execute read-only (`Query`-only) GraphQL models in order: `insight list` → `insight guide <id>` → `insight schema <id> --field ...` → `insight revisions <id>` / `insight lock <id>` → `insight query <id> [-r <revision>]`. Never impute `null` domain caveats as `0`. See [insight-gateway.md](references/insight-gateway.md).
+   - Discover & execute read-only (`Query`-only) GraphQL models in order: `insight list` → `insight guide <id>` → `insight schema <id> --field <rootField>` *(always slice with `--field`/`--type` first instead of dumping full 50+ KB SDL)* → `insight revisions <id>` / `insight lock <id>` → `insight query <id> [-r <revision>]`. Never impute `null` domain caveats as `0`. See [insight-gateway.md](references/insight-gateway.md).
 
 ## 4. Security & Error Contract
 
