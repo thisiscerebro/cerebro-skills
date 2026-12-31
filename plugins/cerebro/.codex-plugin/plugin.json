@@ -1,7 +1,7 @@
 {
   "name": "cerebro",
-  "version": "0.4.0",
-  "description": "CLI-first Cerebro Platform analysis harness for Codex: governed local DuckDB CLI/SDK data exploration, live dataset/service/insight discovery, read-only GraphQL insight & What-if simulations, Python/Node SDK development, and compatibility local cerebro mcp serve fallback.",
+  "version": "0.5.0",
+  "description": "CLI-first Cerebro Platform analysis & interactive app builder harness for Codex: governed local DuckDB CLI/SDK data exploration, live dataset/service/insight/kit discovery, read-only GraphQL insight & What-if simulations, interactive map/chart analytics web apps (`cerebro app` + `@cerebro/vis`), and Python/Node SDK development.",
   "author": {
     "name": "Cerebro"
   },
@@ -14,6 +14,8 @@
     "ducklake",
     "graphql",
     "insights",
+    "visualization",
+    "maps",
     "analytics",
     "data-platform",
     "sdk",

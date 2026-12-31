@@ -7,14 +7,15 @@ description: >-
   pipelines, or backend integrations using `connect()`, Zero-JSON
   Parquet/Polars/Arrow/Pandas handoff, `service-gateway` API calls,
   `insight-gateway` read-only GraphQL & What-if simulation calls
-  (`query_insight` / `queryInsight`), and structured 7-class exception handling.
-  For interactive CLI data exploration or `cerebro` CLI login/setup, use
-  `cerebro-analyst`.
+  (`query_insight` / `queryInsight`), `kit-gateway` inspection/pulling, and
+  structured 7-class exception handling. For interactive browser map/chart apps
+  (`@cerebro/vis`, `cerebro app`), use `cerebro-app-dev`; for interactive CLI
+  data exploration or `cerebro` CLI login/setup, use `cerebro-analyst`.
 ---
 
 # Cerebro SDK Development Harness
 
-Use this harness when writing Python (`cerebro-sdk`) or Node.js/TypeScript (`@cerebro/sdk`) code backed by Cerebro's persistent local DuckDB worker (`cerebro sdk-serve`).
+Use this harness when writing Python (`cerebro-sdk`) or Node.js/TypeScript (`@cerebro/sdk`) code backed by Cerebro's persistent local DuckDB worker (`cerebro sdk-serve`). If the user wants an interactive browser map, chart, or domain analytics web application (`@cerebro/vis` + `cerebro app` on `127.0.0.1:43110`), load [cerebro-app-dev](../cerebro-app-dev/SKILL.md).
 
 ## 0. Prerequisite Check (CLI & SA Credentials)
 
@@ -46,11 +47,12 @@ Both SDKs spawn the local `cerebro` binary (`resolve_binary`: explicit `binary_p
    - Read domain docs (`session.read_document` / `readDocument`) and inspect schema (`session.get_table_schema` / `getTableSchema`) before writing analytical SQL.
    - Check `res.unread_docs` (Python property) or `res.unreadDocs()` (TS method) on query results during development so caveats are never missed.
 4. **Respect `cerebro.lock` & Spatial Lazy-Loading**:
-   - Keep `./cerebro.lock` committed in analytical/ML repos (`connect()` honors both `[datasets]` snapshots and `[insights]` revisions by default; pass `lockfile=...` or `no_lock=True` / `noLock: true` explicitly).
+   - Keep `./cerebro.lock` committed in analytical/ML/app repos (`connect()` honors `"datasets"` snapshots, `"insights"` revisions, and `"kits"` versions/digests by default; pass `lockfile=...` or `no_lock=True` / `noLock: true` explicitly).
    - DuckDB loads `spatial` automatically when SQL uses `ST_*` functions; pass `spatial=True` (`spatial: true`) if pre-loading is required.
-5. **Symmetric `service-gateway` & `insight-gateway` Calls**:
+5. **Symmetric `service-gateway`, `insight-gateway` & `kit-gateway` Calls**:
    - Services: `list_services` / `listServices`, `search_endpoints` / `searchEndpoints`, `get_endpoint_schema` / `getEndpointSchema`, `call_service` / `callService`, `multi_call_services` / `multiCallServices`.
    - Domain Insights (`Query`-only GraphQL & What-if simulations): `list_insights` / `listInsights`, `get_insight_guide` / `getInsightGuide`, `get_insight_schema` / `getInsightSchema`, `list_insight_revisions` / `listInsightRevisions`, and `query_insight` / `queryInsight` (supports explicit `revision` pinning).
+   - Visualization Kits: `list_kits` / `listKits`, `get_kit_guide` / `getKitGuide`, `get_kit_manifest` / `getKitManifest`, and `pull_kits` / `pullKits`.
 6. **Catch Structured Exceptions — Not Error Text**:
    - Handle `ValidationError`, `AuthError`, `ScopeError`, `UpstreamError`, `StorageCacheError`, `ClientCompatError`, and `EngineLimitError` cleanly using [error-handling.md](references/error-handling.md).
 7. **Report SDK / Engine Bugs & Data Defects with Diagnostic Logs**:

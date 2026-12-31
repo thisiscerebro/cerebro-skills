@@ -2,11 +2,11 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "cerebro",
   "displayName": "Cerebro",
-  "version": "0.4.0",
-  "description": "CLI-first Cerebro Platform analysis harness for Antigravity: governed local DuckDB CLI/SDK data exploration, live dataset/service/insight discovery, read-only GraphQL insight & What-if simulations, Python/Node SDK development, and compatibility local cerebro mcp serve fallback.",
+  "version": "0.5.0",
+  "description": "CLI-first Cerebro Platform analysis & interactive app builder harness for Antigravity: governed local DuckDB CLI/SDK data exploration, live dataset/service/insight/kit discovery, read-only GraphQL insight & What-if simulations, interactive map/chart analytics web apps (`cerebro app` + `@cerebro/vis`), and Python/Node SDK development.",
   "suggestedPrompts": [
-    "Cerebro에서 지금 접근 가능한 데이터셋, 외부 서비스, 도메인 인사이트 모형을 알려줘.",
-    "Cerebro CLI 로그인 상태를 점검하고 필요한 설정을 도와줘.",
+    "Cerebro에서 지금 접근 가능한 데이터셋, 외부 서비스, 도메인 인사이트 모형, 시각화 키트를 알려줘.",
+    "카카오맵과 TradingView 차트를 결합한 인터랙티브 부동산 분석 웹앱을 만들어줘.",
     "Cerebro Python SDK로 데이터셋과 인사이트 모형을 함께 분석하는 스크립트를 만들어줘."
   ],
   "keywords": [
@@ -15,6 +15,8 @@
     "ducklake",
     "graphql",
     "insights",
+    "visualization",
+    "maps",
     "analytics",
     "data-platform",
     "sdk",

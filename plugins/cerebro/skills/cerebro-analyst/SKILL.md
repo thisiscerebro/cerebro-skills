@@ -10,9 +10,10 @@ description: >-
   governance (domain docs, PIT safety, spatial CRS, snapshots, immutable
   revisions, `cerebro.lock`), or set up and authenticate the `cerebro` CLI
   (`install`, `login`, `doctor`). Routes specialized domain analysis to
-  installed `cerebro-domain-*` skills, Python/Node application development to
-  `cerebro-sdk-dev`, and structured platform bug/data/insight feedback reporting
-  to `cerebro-issue-reporter`.
+  installed `cerebro-domain-*` skills, interactive map/chart/dashboard web app
+  building (`cerebro kit`, `cerebro app`, `@cerebro/vis`) to `cerebro-app-dev`,
+  Python/Node application development to `cerebro-sdk-dev`, and structured
+  platform bug/data/insight feedback reporting to `cerebro-issue-reporter`.
 ---
 
 # Cerebro Analyst Harness
@@ -35,13 +36,14 @@ cerebro auth status --format json
 
 ## 1. Live Capability Discovery ("What Can I Do?")
 
-Do **not** guess or hardcode available datasets, services, or insights, and **avoid dumping `cerebro guide --with-datasets --format json` or unfiltered `cerebro dataset list --format json` (~260+ KB) straight into context**. Query lean summaries scoped to the active SA (`(SA policy ∩ owner policy) ∩ X-Cerebro-Domains`):
+Do **not** guess or hardcode available datasets, services, insights, or visualization kits, and **avoid dumping `cerebro guide --with-datasets --format json` or unfiltered `cerebro dataset list --format json` (~260+ KB) straight into context**. Query lean summaries scoped to the active SA (`(SA policy ∩ owner policy) ∩ X-Cerebro-Domains`):
 
 ```bash
 cerebro guide --format markdown
 cerebro dataset list --format table        # Default tier=gold (pass --tier all to include silver; if total > 50, pass --all or --offset 50)
 cerebro service list --format table        # If total > 50, pass --all or --offset 50 (or filter via --keyword <kw>)
 cerebro insight list --format table
+cerebro kit list --format table            # Permitted map/chart/reference visualization kits
 ```
 
 *(When programmatic JSON is needed, filter first with `--domain <domain>` / `--keyword <kw>` / `--compact`, or pipe through `jq` so full `sources[]` arrays do not flood or truncate stdout.)*
@@ -50,13 +52,15 @@ Summarize for the user:
 1. Permitted datasets grouped by domain/tier (`gold` / `silver`), including their `documents[]` guides (check `total` vs `limit` so page 2+ items are never missed).
 2. Permitted external API integrations (`service-gateway` services).
 3. Permitted read-only domain insights & What-if simulation models (`insight-gateway`, including `defaultRevision` and `requires`).
-4. Whether local DuckDB cache is warm (`cachedDatasets`) or lockfile (`cerebro.lock`) is active.
+4. Permitted Visualization Kits (`kit-gateway`, e.g., `kakao-maps`, `naver-maps`, `google-maps`, `maplibre-deckgl`, `tradingview-lightweight`, `kr-spatial-boundaries`).
+5. Whether local DuckDB cache is warm (`cachedDatasets`) or lockfile (`cerebro.lock`) is active.
 
 ## 2. Harness Routing (CLI & SDK First, MCP Minimized)
 
 Pick the execution path that matches the user's goal:
 
-- **Default Execution (`cerebro` CLI First)**: Whenever shell execution is available (Claude Code, Codex, Antigravity local & remote), **prefer `cerebro` CLI commands (`--format table` for human/compact discovery, `--format json` + `jq` for structured fields, `-o ./out.parquet` for data) over MCP tools**. CLI calls keep context lean, write large outputs directly to files, and cover `dataset`, `service`, `insight`, `issue`, `lock`, `cache`, and `upgrade` symmetrically.
+- **Default Execution (`cerebro` CLI First)**: Whenever shell execution is available (Claude Code, Codex, Antigravity local & remote), **prefer `cerebro` CLI commands (`--format table` for human/compact discovery, `--format json` + `jq` for structured fields, `-o ./out.parquet` for data) over MCP tools**. CLI calls keep context lean, write large outputs directly to files, and cover `dataset`, `service`, `insight`, `kit`, `app`, `issue`, `lock`, `cache`, and `upgrade` symmetrically.
+- **Interactive Map, Chart & Domain Analytics Web Apps (`cerebro app` + `@cerebro/vis`)**: Load [cerebro-app-dev](../cerebro-app-dev/SKILL.md) whenever the user wants an interactive browser dashboard, map analytics app (Kakao/Naver/Google Maps, MapLibre + Deck.gl), TradingView time-series chart, What-if simulation UI, or customizable app with local user state on `http://127.0.0.1:43110`.
 - **Python or Node.js/TypeScript Coding**: Load [cerebro-sdk-dev](../cerebro-sdk-dev/SKILL.md) whenever the user wants multi-query analysis scripts, notebooks, DataFrame/Arrow pipelines, ML workloads, or backend apps using `connect()`.
 - **Specialized Domain Analysis**: If an installed `cerebro-domain-*` skill matches the user's target domain (e.g., domain-specific methodology, schema conventions, PIT caveats), load that skill alongside this harness before writing SQL or GraphQL.
 - **Platform Feedback & Defect Reporting (`cerebro issue`)**: When you uncover a dataset quality defect, missing dataset/service need, `insight-gateway` model anomaly, guide documentation gap, or CLI/DuckDB error — or need to check status/reply on a prior `ISS-<number>` — load [cerebro-issue-reporter](../cerebro-issue-reporter/SKILL.md).
