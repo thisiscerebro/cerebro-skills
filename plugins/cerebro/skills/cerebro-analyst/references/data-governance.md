@@ -2,20 +2,23 @@
 
 ## 1. Read Domain Docs Before Interpreting Results
 
-Datasets include Context Hub guides (`documents[]`: guides, dataset notes, methodologies, recipes).
+Datasets include Context Hub guides (`documents[]`: guides, dataset notes, methodologies, recipes). Avoid dumping full `sources[]` payloads into context during initial exploration—filter by `--domain` / `--keyword`, use `--format table` (or `--compact --format json` when programmatic parsing is needed), and check `--all` / `--offset 50` plus `--tier all` (for Silver datasets):
 
 ```bash
-cerebro dataset list --format json
-cerebro dataset doc <domain>/<slug>
+cerebro dataset list --domain <domain> --format table
+cerebro dataset list --keyword <kw> --format table
+cerebro dataset list --all --compact --format json   # Only when JSON fields (provides/documents[]) are needed
+cerebro dataset list --tier all --format table       # Include Silver-tier datasets (default tier=gold)
+cerebro dataset doc <domain>/<slug> --format markdown
 ```
 
 When executing SQL (`cerebro dataset query` or SDK `session.query`), JSON responses return `body.context.datasets.<ds>.unreadDocs`. If `unreadDocs` is non-empty:
-1. Read every listed document immediately via `cerebro dataset doc <doc_id>` *(or MCP `read_document` only in shell-restricted hosts)*.
+1. Read every listed document immediately via `cerebro dataset doc <doc_id> --format markdown` *(or MCP `read_document` only in shell-restricted hosts)*.
 2. Re-check filters, aggregations, exclusions, or caveats against those docs before presenting findings.
 
 ## 2. Schema, PIT Safety & Spatial CRS Contracts
 
-Never assume column types, nullable semantics, join keys, or coordinate systems. Inspect every target table first:
+Never assume column types, nullable semantics, join keys, or coordinate systems. Inspect every target table first (`dataset tables` defaults to `limit=20`; pass `--datasets <ds>` or `--all` to avoid truncation):
 
 ```bash
 cerebro dataset tables --datasets <ds> --format json

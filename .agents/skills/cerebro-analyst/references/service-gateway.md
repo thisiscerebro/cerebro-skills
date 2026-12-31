@@ -6,15 +6,19 @@ Cerebro's `cerebro service` commands proxy read-only calls to external APIs gove
 
 ## 1. Discover Permitted Services & Endpoints
 
+Prefer deterministic listing / local keyword filtering (`--format table`, `--keyword`, `--all`, or `--offset 50`) so you do not miss page 2+ services (`total > 50`) or fail when the semantic embedding node is asleep:
+
 ```bash
-# List all permitted services for the active SA & domains
-cerebro service list --format json
+# List permitted services cleanly (if total > 50, pass --all or --offset 50)
+cerebro service list --format table
+cerebro service list --keyword "<keyword>" --format table
 
-# Semantic search across services
-cerebro service search "<keyword>" --limit 10 --format json
+# List endpoints for target service(s) or filter locally by keyword / OpenAPI tag
+cerebro service endpoints --service <service1,service2> --format table
+cerebro service endpoints --service <service1> --keyword "<keyword>" --format table
 
-# Search endpoints across services or OpenAPI tags
-cerebro service endpoints "<query>" --service <service1,service2> --format json
+# Optional semantic search (falls back to list/--keyword if EMBEDDING_UNAVAILABLE occurs)
+cerebro service search "<natural_language_query>" --limit 10 --format table
 ```
 
 ## 2. Read Service Guide & Endpoint Schema First
@@ -53,7 +57,8 @@ cerebro service multi-call --calls '[{"endpoint":"svc.op1","args":{"query":{"a":
 
 ## 4. Handling Common `service-gateway` Errors
 
+- **`EMBEDDING_UNAVAILABLE` (`UpstreamError`, Exit `5`)**: The semantic embedding backend is temporarily offline. Do **not** assume the service or endpoint is missing—re-run `cerebro service list` or `cerebro service endpoints --service <svc>` **without** a positional search query (using `--keyword <kw>`, `--all`, or `--offset 50` pagination).
 - **`WRONG_TOOL` (`ValidationError`, Exit `2`)**: Endpoint is write/mutating or incompatible with `call_read`; follow `error.hint` and do not retry as a read call.
 - **`NEEDS_CONNECTION` (`AuthError`, Exit `3`)**: The owning user has not authorized an external Connection for this service/SA. Surface `error.connectUrl` directly to the user so they can connect it in the Cerebro web UI, then retry.
-- **`UNKNOWN_ENDPOINT` (`ScopeError`, Exit `4`)**: Either the endpoint name is wrong or excluded from `(SA policy ∩ owner policy)`. Verify via `cerebro service endpoints`.
+- **`UNKNOWN_ENDPOINT` (`ScopeError`, Exit `4`)**: Either the endpoint name is wrong or excluded from `(SA policy ∩ owner policy)`. Verify via `cerebro service endpoints --service <svc>`.
 - **`RATE_LIMITED` (`UpstreamError`, Exit `5`)**: Respect `retryAfterSeconds` before retrying manually if internal jittered backoff already exhausted retries.
