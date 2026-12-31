@@ -53,3 +53,5 @@ Both SDKs spawn the local `cerebro` binary (`resolve_binary`: explicit `binary_p
    - Domain Insights (`Query`-only GraphQL & What-if simulations): `list_insights` / `listInsights`, `get_insight_guide` / `getInsightGuide`, `get_insight_schema` / `getInsightSchema`, `list_insight_revisions` / `listInsightRevisions`, and `query_insight` / `queryInsight` (supports explicit `revision` pinning).
 6. **Catch Structured Exceptions — Not Error Text**:
    - Handle `ValidationError`, `AuthError`, `ScopeError`, `UpstreamError`, `StorageCacheError`, `ClientCompatError`, and `EngineLimitError` cleanly using [error-handling.md](references/error-handling.md).
+7. **Report SDK / Engine Bugs & Data Defects with Diagnostic Logs**:
+   - When an unexpected `UpstreamError`, `StorageCacheError`, SDK bug, or upstream dataset/insight defect occurs, load [cerebro-issue-reporter](../cerebro-issue-reporter/SKILL.md) and submit via `cerebro issue create --include-cli-logs` (or `session.create_issue(..., include_cli_logs=True)` / `session.createIssue({ ..., includeCliLogs: true })`).

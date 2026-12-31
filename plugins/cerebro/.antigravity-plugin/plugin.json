@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "cerebro",
   "displayName": "Cerebro",
-  "version": "0.3.5",
+  "version": "0.4.0",
   "description": "CLI-first Cerebro Platform analysis harness for Antigravity: governed local DuckDB CLI/SDK data exploration, live dataset/service/insight discovery, read-only GraphQL insight & What-if simulations, Python/Node SDK development, and compatibility local cerebro mcp serve fallback.",
   "suggestedPrompts": [
     "Cerebro에서 지금 접근 가능한 데이터셋, 외부 서비스, 도메인 인사이트 모형을 알려줘.",
