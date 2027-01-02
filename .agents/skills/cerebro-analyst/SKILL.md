@@ -2,11 +2,11 @@
 name: cerebro-analyst
 description: >-
   Cerebro Platform CLI-first data exploration, domain insight, and analysis
-  harness. Use when the user asks to discover available datasets, external
-  services, or domain insights (`insight-gateway`), query or analyze data on
-  Cerebro via the `cerebro` CLI (with local DuckDB MCP kept only as a
-  compatibility fallback for shell-restricted hosts), run interpretable GraphQL
-  model queries or What-if simulations (`cerebro insight`), verify data
+  harness. Use when the user asks to discover available datasets, external data
+  sources (`source-gateway`), or domain insights (`insight-gateway`), query or
+  analyze data on Cerebro via the `cerebro` CLI (with local DuckDB MCP kept only
+  as a compatibility fallback for shell-restricted hosts), run interpretable
+  GraphQL model queries or What-if simulations (`cerebro insight`), verify data
   governance (domain docs, PIT safety, spatial CRS, snapshots, immutable
   revisions, `cerebro.lock`), or set up and authenticate the `cerebro` CLI
   (`install`, `login`, `doctor`). Routes specialized domain analysis to
@@ -36,12 +36,12 @@ cerebro auth status --format json
 
 ## 1. Live Capability Discovery ("What Can I Do?")
 
-Do **not** guess or hardcode available datasets, services, insights, or visualization kits, and **avoid dumping `cerebro guide --with-datasets --format json` or unfiltered `cerebro dataset list --format json` (~260+ KB) straight into context**. Query lean summaries scoped to the active SA (`(SA policy ∩ owner policy) ∩ X-Cerebro-Domains`):
+Do **not** guess or hardcode available datasets, data sources, insights, or visualization kits, and **avoid dumping `cerebro guide --with-datasets --format json` or unfiltered `cerebro dataset list --format json` (~260+ KB) straight into context**. Query lean summaries scoped to the active SA (`(SA policy ∩ owner policy) ∩ X-Cerebro-Domains`):
 
 ```bash
 cerebro guide --format markdown
 cerebro dataset list --format table        # Default tier=gold (pass --tier all to include silver; if total > 50, pass --all or --offset 50)
-cerebro service list --format table        # If total > 50, pass --all or --offset 50 (or filter via --keyword <kw>)
+cerebro source list --format table         # Permitted external Data Sources (legacy alias: `cerebro service list`; pass --all or --keyword <kw>)
 cerebro insight list --format table        # If total > 50, pass --all (or filter via --domain / --keyword)
 cerebro kit list --format table            # Permitted map/chart/reference visualization kits (pass --all if total > 50)
 ```
@@ -50,7 +50,7 @@ cerebro kit list --format table            # Permitted map/chart/reference visua
 
 Summarize for the user:
 1. Permitted datasets grouped by domain/tier (`gold` / `silver`), including their `documents[]` guides (check `total` vs `limit` so page 2+ items are never missed).
-2. Permitted external API integrations (`service-gateway` services).
+2. Permitted external Data Sources (`source-gateway`, legacy alias `service-gateway`).
 3. Permitted read-only domain insights & What-if simulation models (`insight-gateway`, including `defaultRevision` and `requires`).
 4. Permitted Visualization Kits (`kit-gateway`, e.g., `kakao-maps`, `naver-maps`, `google-maps`, `maplibre-deckgl`, `tradingview-lightweight`, `kr-spatial-boundaries`).
 5. Whether local DuckDB cache is warm (`cachedDatasets`) or lockfile (`cerebro.lock`) is active.
@@ -59,11 +59,11 @@ Summarize for the user:
 
 Pick the execution path that matches the user's goal:
 
-- **Default Execution (`cerebro` CLI First)**: Whenever shell execution is available (Claude Code, Codex, Antigravity local & remote), **prefer `cerebro` CLI commands (`--format table` for human/compact discovery, `--format json` + `jq` for structured fields, `-o ./out.parquet` for data) over MCP tools**. CLI calls keep context lean, write large outputs directly to files, and cover `dataset`, `service`, `insight`, `kit`, `app`, `issue`, `lock`, `cache`, and `upgrade` symmetrically.
+- **Default Execution (`cerebro` CLI First)**: Whenever shell execution is available (Claude Code, Codex, Antigravity local & remote), **prefer `cerebro` CLI commands (`--format table` for human/compact discovery, `--format json` + `jq` for structured fields, `-o ./out.parquet` for data) over MCP tools**. CLI calls keep context lean, write large outputs directly to files, and cover `dataset`, `source` (`service` alias), `insight`, `kit`, `app`, `issue`, `lock`, `cache`, and `upgrade` symmetrically.
 - **Interactive Map, Chart & Domain Analytics Web Apps (`cerebro app` + `@cerebro/vis`)**: Load [cerebro-app-dev](../cerebro-app-dev/SKILL.md) whenever the user wants an interactive browser dashboard, map analytics app (Kakao/Naver/Google Maps, MapLibre + Deck.gl), TradingView time-series chart, What-if simulation UI, or customizable app with local user state on `http://127.0.0.1:43110`.
 - **Python or Node.js/TypeScript Coding**: Load [cerebro-sdk-dev](../cerebro-sdk-dev/SKILL.md) whenever the user wants multi-query analysis scripts, notebooks, DataFrame/Arrow pipelines, ML workloads, or backend apps using `connect()`.
 - **Specialized Domain Analysis**: If an installed `cerebro-domain-*` skill matches the user's target domain (e.g., domain-specific methodology, schema conventions, PIT caveats), load that skill alongside this harness before writing SQL or GraphQL.
-- **Platform Feedback & Defect Reporting (`cerebro issue`)**: When you uncover a dataset quality defect, missing dataset/service need, `insight-gateway` model anomaly, guide documentation gap, or CLI/DuckDB error — or need to check status/reply on a prior `ISS-<number>` — load [cerebro-issue-reporter](../cerebro-issue-reporter/SKILL.md).
+- **Platform Feedback & Defect Reporting (`cerebro issue`)**: When you uncover a dataset quality defect, missing dataset/source need, `insight-gateway` model anomaly, guide documentation gap, or CLI/DuckDB error — or need to check status/reply on a prior `ISS-<number>` — load [cerebro-issue-reporter](../cerebro-issue-reporter/SKILL.md).
 - **Compatibility Fallback (Local MCP vs `--remote`)**: Check [local-vs-remote.md](references/local-vs-remote.md). Use bundled local MCP (`cerebro mcp serve`) **only** in shell-restricted IDE chat hosts where CLI execution is unavailable; avoid `--remote` (`2560Mi` OOM cap) except for emergency lightweight fallback checks.
 
 ## 3. 6-Step Governed Analysis Loop
@@ -88,8 +88,8 @@ Follow these steps in order via the `cerebro` CLI before drawing any analytical 
      cerebro dataset query --datasets <ds> -o ./out.parquet --sql "SELECT ... FROM <ds>.<table>"
      ```
    - Inspect `body.context.datasets.<ds>.unreadDocs` in JSON output. If non-empty, read every listed document (`cerebro dataset doc <doc_id> --format markdown`) before trusting or finalizing conclusions. See [data-governance.md](references/data-governance.md).
-5. **Combine External API Data (`service-gateway`) When Needed**:
-   - Discover & call read-only endpoints in order: `service list [--all|--keyword <kw>]` → `service endpoints --service <svc> [--all|--keyword <kw>]` → `service guide` → `service schema` → `service call` / `service multi-call` *(if semantic `service search` returns `EMBEDDING_UNAVAILABLE`, use `service list` / `service endpoints` without positional query)*. See [service-gateway.md](references/service-gateway.md).
+5. **Combine External Data Sources (`source-gateway`) When Needed**:
+   - Discover & call read-only endpoints in order: `source list [--all|--keyword <kw>]` → `source endpoints --source <src> [--all|--keyword <kw>]` → `source guide <src>` → `source schema <src>.<op>` → `source call` / `source multi-call` *(legacy `cerebro service ...` stays supported as a compatible alias; if semantic `source search` returns `EMBEDDING_UNAVAILABLE`, use `source list` / `source endpoints` without positional query)*. See [service-gateway.md](references/service-gateway.md).
 6. **Query Interpretable Domain Insights & What-if Simulations (`insight-gateway`)**:
    - Discover & execute read-only (`Query`-only) GraphQL models in order: `insight list [--all]` → `insight guide <id>` → `insight schema <id> --field <rootField>` *(always slice with `--field`/`--type` first instead of dumping full 50+ KB SDL)* → `insight revisions <id>` / `insight lock <id>` → `insight query <id> [-r <revision>]`. Never impute `null` domain caveats as `0`. See [insight-gateway.md](references/insight-gateway.md).
 

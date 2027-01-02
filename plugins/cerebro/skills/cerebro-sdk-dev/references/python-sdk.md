@@ -63,7 +63,7 @@ with connect(
     meta = session.query_parquet("SELECT * FROM <ds>.<table>", "./out.parquet")
 ```
 
-## 3. Pre-Loading, Cache Hygiene, Service & Insight Calls
+## 3. Pre-Loading, Cache Hygiene, Source & Insight Calls
 
 ```python
 with connect() as session:
@@ -74,14 +74,15 @@ with connect() as session:
     status = session.cache_status()
     session.cache_prune(older_than="30d", revoked=True, dry_run=True)
 
-    # Symmetric service-gateway calls
-    services = session.list_services()
-    endpoints = session.search_endpoints(services=["<service>"], query="<keyword>")
-    ep_schema = session.get_endpoint_schema("<service>.<operation>")
-    resp = session.call_service("<service>.<operation>", args={"query": {"limit": 10}})
-    batch = session.multi_call_services([
-        {"endpoint": "<service>.<op1>", "args": {"path": {"id": "1"}}},
-        {"endpoint": "<service>.<op2>", "args": {"query": {"q": "test"}}},
+    # Symmetric source-gateway calls (legacy *_service* aliases remain compatible)
+    sources = session.list_sources()
+    source_guide = session.get_source_guide("<source>")
+    endpoints = session.search_endpoints(sources=["<source>"], query="<keyword>")
+    ep_schema = session.get_endpoint_schema("<source>.<operation>")
+    resp = session.call_source("<source>.<operation>", args={"query": {"limit": 10}})
+    batch = session.multi_call_sources([
+        {"endpoint": "<source>.<op1>", "args": {"path": {"id": "1"}}},
+        {"endpoint": "<source>.<op2>", "args": {"query": {"q": "test"}}},
     ])
 
     # Symmetric insight-gateway calls (Query-only GraphQL & immutable revisions)

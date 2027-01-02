@@ -23,10 +23,10 @@ Turn analytical anomalies, missing datasets, insight model errors, documentation
 Never file speculative or unverified reports. Complete these four checks first:
 
 1. **Verify Domain Guides & Unread Docs First**:
-   - Read every `unreadDocs` entry (`cerebro dataset doc <id>`), `cerebro insight guide <id>`, or `cerebro service guide <id>` for the target resource.
+   - Read every `unreadDocs` entry (`cerebro dataset doc <id>`), `cerebro insight guide <id>`, or `cerebro source guide <id>` for the target resource.
    - If the behavior is a documented domain rule (e.g., cancelled trades, disclosure lag) rather than a data bug, do **not** report `dataset_defect`. If the guide omitted or ambiguously stated a caveat you had to discover empirically, report under **`guide_doc`**.
 2. **Pin Exact Reproducibility Coordinates**:
-   - Record exact identifiers: `dataset` + `table` + `snapshotId` (from `cerebro.lock` or `cerebro dataset snapshots`), `insightId` + immutable `revision` (`x-cerebro-revision`), `service` + `endpointId`, or `cerebro --version` + OS/arch.
+   - Record exact identifiers: `dataset` + `table` + `snapshotId` (from `cerebro.lock` or `cerebro dataset snapshots`), `insightId` + immutable `revision` (`x-cerebro-revision`), `source` (`service`) + `endpointId`, or `cerebro --version` + OS/arch.
    - Reduce SQL, GraphQL, or CLI reproduction to a minimal, self-contained read-only snippet showing **Expected vs. Actual**.
 3. **Attach Visual Evidence & Local CLI Diagnostic Logs Without Context Bloat**:
    - Pass charts, screenshots, or PDFs via `--attach <path>` (`<= 10 MiB` per file, max `5` files; allowed: `PNG`, `JPEG`, `WEBP`, `GIF`, `PDF`, and UTF-8 `.json`/`.jsonl`/`.log`). Never paste base64 binaries into chat or descriptions.
@@ -49,8 +49,8 @@ Read [category-templates.md](references/category-templates.md) for exact `--spec
 | `dataset_request` | Needed analytical data does not exist in `cerebro dataset list` | `domain`, `desiredGrainAndKeys`, `analyticalUseCase` |
 | `dataset_defect` | Missing rows, value anomaly, duplicates, PIT leakage, join key or unit/CRS error in an existing table | `dataset`, `table`, `defectType`, `reproSql`, `expectedVsActual` *(+ `snapshotId` strongly recommended)* |
 | `insight_defect` | Estimation anomaly, What-if invariant violation, SDL/unit mismatch, or execution error in `insight-gateway` | `insightId`, `revision`, `defectType`, `reproGraphql`, `expectedVsActual` |
-| `guide_doc` | Factual error, missing caveat, ambiguous metric definition, or broken example in a dataset/service/insight/platform guide | `targetKind`, `targetId`, `issueKind`, `suggestedCorrection` |
-| `service_issue` | Request a new external API/endpoint in `service-gateway`, or report endpoint proxy/OpenAPI schema defects | `subKind`, `service` *(+ `endpointId`, `providerDocUrl`, `requestIds` as applicable)* |
+| `guide_doc` | Factual error, missing caveat, ambiguous metric definition, or broken example in a dataset/source/insight/platform guide | `targetKind`, `targetId`, `issueKind`, `suggestedCorrection` |
+| `service_issue` | Request a new external Data Source/endpoint in `source-gateway` (`service-gateway`), or report endpoint proxy/OpenAPI schema defects | `subKind`, `service` *(+ `endpointId`, `providerDocUrl`, `requestIds` as applicable)* |
 | `client_tooling` | Bug or UX friction in `cerebro` CLI, local DuckDB offload, `cerebro.lock`, MCP, `cerebro-sdk`, or `@cerebro/sdk` | `component`, `subKind`, `reproSteps` *(always pair with `--include-cli-logs` on bugs)* |
 
 ## 2. Submit an Issue (CLI First)

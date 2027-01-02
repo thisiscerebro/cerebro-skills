@@ -5,7 +5,7 @@ description: >-
   Node.js/TypeScript (`@cerebro/sdk`). Use when the user wants to install the
   SDKs, write or debug Python/TypeScript analytics scripts, notebooks, ML
   pipelines, or backend integrations using `connect()`, Zero-JSON
-  Parquet/Polars/Arrow/Pandas handoff, `service-gateway` API calls,
+  Parquet/Polars/Arrow/Pandas handoff, `source-gateway` API calls,
   `insight-gateway` read-only GraphQL & What-if simulation calls
   (`query_insight` / `queryInsight`), `kit-gateway` inspection/pulling, and
   structured 7-class exception handling. For interactive browser map/chart apps
@@ -49,8 +49,8 @@ Both SDKs spawn the local `cerebro` binary (`resolve_binary`: explicit `binary_p
 4. **Respect `cerebro.lock` & Spatial Lazy-Loading**:
    - Keep `./cerebro.lock` committed in analytical/ML/app repos (`connect()` honors `"datasets"` snapshots, `"insights"` revisions, and `"kits"` versions/digests by default; pass `lockfile=...` or `no_lock=True` / `noLock: true` explicitly).
    - DuckDB loads `spatial` automatically when SQL uses `ST_*` functions; pass `spatial=True` (`spatial: true`) if pre-loading is required.
-5. **Symmetric `service-gateway`, `insight-gateway` & `kit-gateway` Calls**:
-   - Services: `list_services` / `listServices`, `search_endpoints` / `searchEndpoints`, `get_endpoint_schema` / `getEndpointSchema`, `call_service` / `callService`, `multi_call_services` / `multiCallServices`.
+5. **Symmetric `source-gateway`, `insight-gateway` & `kit-gateway` Calls**:
+   - Data Sources (`source-gateway`, legacy `*service*` methods kept compatible): `list_sources` / `listSources`, `search_sources` / `searchSources`, `get_source_guide` / `getSourceGuide`, `search_endpoints` / `searchEndpoints`, `get_endpoint_schema` / `getEndpointSchema`, `call_source` / `callSource`, `multi_call_sources` / `multiCallSources`.
    - Domain Insights (`Query`-only GraphQL & What-if simulations): `list_insights` / `listInsights`, `get_insight_guide` / `getInsightGuide`, `get_insight_schema` / `getInsightSchema`, `list_insight_revisions` / `listInsightRevisions`, and `query_insight` / `queryInsight` (supports explicit `revision` pinning).
    - Visualization Kits: `list_kits` / `listKits`, `get_kit_guide` / `getKitGuide`, `get_kit_manifest` / `getKitManifest`, and `pull_kits` / `pullKits`.
 6. **Catch Structured Exceptions — Not Error Text**:
