@@ -47,7 +47,7 @@ Cerebro CLI, local MCP, and SDKs strictly require **Service Account execution to
   - `cgat_...`: Human user management token
   - `cgst_...`: Console SA read-only session token
 
-Recommended isolation: create one SA per team, collaborator, or automated agent role (`1 SA = 1 role`) in the Cerebro Console (`https://cerebro.crafthomelab.com`), granting only the required dataset, service, and insight policies (plus external Connections). Effective permissions are always `(SA policy ∩ owner policy) ∩ X-Cerebro-Domains`.
+Recommended isolation: create one Agent (Service Account) per team, collaborator, or automated agent role (`1 SA = 1 role`) in the Cerebro Console (`https://console.cerebro.crafthomelab.com` → `Agents & Keys`), granting only the required dataset, source, insight, and kit policies (plus external Provider Keys). Effective permissions are always `(SA policy ∩ owner policy) ∩ X-Cerebro-Domains`.
 
 ## 3. Interactive Developer Login (OS Keychain)
 

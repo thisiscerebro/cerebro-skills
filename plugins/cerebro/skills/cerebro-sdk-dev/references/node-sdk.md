@@ -67,18 +67,19 @@ const arrowTable = smallResult.toArrowTable(arrow);
 
 For datasets exceeding inline row limits (`default = 1,000`, `max = 10,000`), always prefer `await session.queryParquet(...)` instead of raising inline limits.
 
-## 4. Cache, Service Gateway & Insight Gateway Methods
+## 4. Cache, Source Gateway & Insight Gateway Methods
 
 ```ts
 await session.pull({ datasets: ['<ds>'], pin: true, concurrency: 4 });
 const cache = await session.cacheStatus();
 await session.cachePrune({ olderThan: '30d', revoked: true, dryRun: true });
 
-// Service Gateway
-const services = await session.listServices({ limit: 20 });
-const endpoints = await session.searchEndpoints({ query: '<keyword>', services: ['<service>'] });
-const epSchema = await session.getEndpointSchema('<service>.<operation>', 4);
-const apiRes = await session.callService('<service>.<operation>', {
+// Source Gateway (legacy *Service* aliases remain compatible)
+const sources = await session.listSources({ limit: 20 });
+const sourceGuide = await session.getSourceGuide('<source>');
+const endpoints = await session.searchEndpoints({ query: '<keyword>', sources: ['<source>'] });
+const epSchema = await session.getEndpointSchema('<source>.<operation>', 4);
+const apiRes = await session.callSource('<source>.<operation>', {
   path: { id: '123' },
   query: { limit: 10 },
 });

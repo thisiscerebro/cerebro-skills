@@ -104,7 +104,7 @@ All issues share universal constraints enforced by `issue-gateway`:
 
 ---
 
-## 5. `service_issue` — 외부 API 서비스(`service-gateway`) 연동 추가 및 오류
+## 5. `service_issue` — 외부 데이터 원천(`source-gateway` / `service-gateway`) 연동 추가 및 오류
 
 ### `spec` JSON Schema
 

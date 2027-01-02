@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "cerebro",
   "displayName": "Cerebro",
-  "version": "0.5.1",
-  "description": "CLI-first Cerebro Platform analysis & interactive app builder harness: guided setup/auth, live dataset/service/insight/kit discovery, governed local DuckDB SQL exploration, read-only GraphQL insight & What-if simulations, interactive map/chart analytics web apps (`cerebro app` + `@cerebro/vis`), structured issue reporting, and Python/Node SDK engineering.",
+  "version": "0.5.2",
+  "description": "CLI-first Cerebro Platform analysis & interactive app builder harness: guided setup/auth, live dataset/source/insight/kit discovery, governed local DuckDB SQL exploration, read-only GraphQL insight & What-if simulations, interactive map/chart analytics web apps (`cerebro app` + `@cerebro/vis`), structured issue reporting, and Python/Node SDK engineering.",
   "author": {
     "name": "Cerebro"
   },
